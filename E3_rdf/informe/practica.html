@@ -1,0 +1,1103 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taller: del dato a GraphDB</title>
+<style>
+:root{
+  --papel:#f3f5f8; --hoja:#ffffff; --tinta:#15202b; --suave:#566271; --linea:#d5dbe3;
+  --bici:#2d5f9a; --bici-claro:#e6eef8; --terr:#6b4fa0; --terr-claro:#efeaf7;
+  --aire:#2e7d3a; --aire-claro:#e7f3e9; --puente:#a86d12; --puente-claro:#fbf0dc;
+  --bien:#2e7d3a; --mal:#b3261e;
+  --sans:"Avenir Next","Segoe UI",system-ui,sans-serif;
+  --mono:"SF Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font:17px/1.55 var(--sans);color:var(--tinta);background:var(--papel)}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--bici);outline-offset:2px}
+code,.mono{font-family:var(--mono);font-size:.88em}
+a{color:var(--bici)}
+
+/* Marco */
+.marco{display:grid;grid-template-columns:270px 1fr;min-height:100vh}
+nav.pasos{background:var(--tinta);color:#e9eef4;padding:22px 16px;position:sticky;top:0;height:100vh;overflow:auto}
+nav.pasos h1{font-size:21px;line-height:1.2;margin:0 0 4px;font-weight:700}
+nav.pasos p.sub{margin:0 0 18px;color:#a9b4c1;font-size:14px}
+nav.pasos ol{list-style:none;margin:0;padding:0;counter-reset:paso}
+nav.pasos li{counter-increment:paso}
+nav.pasos li button{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;background:none;border:0;padding:9px 10px;border-radius:8px;color:#c9d2dc;font-size:15px;line-height:1.3}
+nav.pasos li button::before{content:counter(paso);flex:0 0 24px;height:24px;border-radius:50%;border:1.5px solid #6d7a89;display:grid;place-items:center;font-size:13px;font-weight:700}
+nav.pasos li button.hecho::before{content:"✓";background:#3d8b4a;border-color:#3d8b4a;color:#fff}
+nav.pasos li button[aria-current="step"]{background:#24313f;color:#fff}
+nav.pasos li button[aria-current="step"]::before{border-color:#fff}
+nav.pasos .pie{margin-top:18px;border-top:1px solid #33414f;padding-top:14px;font-size:14px;display:grid;gap:8px}
+nav.pasos .pie a{color:#cfe0f5}
+.estado-gdb{display:flex;align-items:center;gap:8px;background:#24313f;border:0;border-radius:8px;padding:8px 10px;color:#e9eef4;font-size:14px;text-align:left}
+.estado-gdb i{width:10px;height:10px;border-radius:50%;background:#8a94a3;flex:0 0 10px}
+.estado-gdb.si i{background:#53c26a}
+.estado-gdb.no i{background:#e0685f}
+
+main{padding:34px clamp(18px,4vw,56px) 90px;max-width:1080px}
+section.paso{display:none}
+section.paso.activo{display:block}
+.antetitulo{color:var(--suave);font-size:15px;margin:0 0 2px}
+h2{font-size:clamp(28px,3.4vw,38px);line-height:1.15;margin:0 0 12px;letter-spacing:-.01em}
+h3{font-size:20px;margin:28px 0 8px}
+.intro{font-size:19px;max-width:68ch;margin:0 0 20px}
+.lectura{max-width:70ch}
+.tarjeta{background:var(--hoja);border:1px solid var(--linea);border-radius:12px;padding:18px 20px;margin:16px 0}
+.decir{border:1px solid #e7c98f;background:var(--puente-claro);border-radius:10px;padding:12px 16px;margin:22px 0;max-width:72ch}
+.decir b{display:block;font-size:14px;color:#7a4d0b;margin-bottom:2px}
+.regla{background:var(--tinta);color:#fff;border-radius:10px;padding:12px 16px;margin:16px 0;max-width:72ch}
+.navpaso{display:flex;justify-content:space-between;gap:12px;margin-top:34px}
+.btn{background:var(--hoja);border:1.5px solid var(--tinta);border-radius:8px;padding:9px 16px;font-weight:600}
+.btn.primario{background:var(--tinta);color:#fff}
+.btn.chico{padding:5px 11px;font-size:15px}
+.btn:disabled{opacity:.4;cursor:default}
+
+/* Término clicable */
+.t{background:none;border:0;padding:0;border-bottom:2px dotted var(--bici);color:var(--bici);font-weight:600}
+.pop{position:absolute;z-index:50;max-width:340px;background:var(--tinta);color:#fff;border-radius:10px;padding:12px 14px;font-size:15px;line-height:1.45;box-shadow:0 8px 24px rgba(10,20,30,.25)}
+.pop b{display:block;font-size:16px;margin-bottom:3px}
+.pop .ej{display:block;margin-top:6px;font-family:var(--mono);font-size:13px;color:#cfe0f5;white-space:pre-wrap}
+
+/* Código */
+pre.codigo{background:#0f1a24;color:#e7edf3;border-radius:10px;padding:16px 18px;overflow:auto;font:14px/1.6 var(--mono);margin:12px 0}
+.k{color:#9ecbff;cursor:pointer;border-bottom:1px dashed #5d84ad}
+.k:hover,.k.sel{background:#28425e}
+.s{color:#a8e0a0}.n{color:#f2c27b}.c{color:#7f8b98}
+.explica{min-height:58px;background:var(--bici-claro);border-radius:10px;padding:12px 16px;margin-top:8px}
+table{border-collapse:collapse;font-size:14px;width:100%}
+.tabla{overflow:auto;border:1px solid var(--linea);border-radius:10px;background:var(--hoja)}
+th,td{padding:7px 10px;border-bottom:1px solid var(--linea);text-align:left;vertical-align:top}
+th{background:#eef1f5;font-weight:600;white-space:nowrap}
+td.mono{font-family:var(--mono);font-size:13px}
+
+/* Ejercicio cajas/valores */
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.item{background:var(--hoja);border:1.5px solid var(--linea);border-radius:10px;padding:12px 14px}
+.item p{margin:0 0 8px;font-weight:600}
+.item .op{display:flex;gap:8px}
+.item .op button{flex:1;border:1.5px solid var(--linea);background:#fff;border-radius:7px;padding:5px 8px;font-size:15px}
+.item.ok{border-color:var(--bien);background:#f1f8f2}
+.item.err{border-color:var(--mal);background:#fdf1f0}
+.item .fb{font-size:14px;margin:8px 0 0;color:var(--suave);display:none}
+.item.ok .fb,.item.err .fb{display:block}
+.marcador{font-weight:700}
+
+/* Modelo */
+.lienzo{background:var(--hoja);border:1px solid var(--linea);border-radius:12px;padding:8px}
+svg text{font-family:var(--sans)}
+.nodo{cursor:pointer;transition:opacity .4s}
+.nodo rect{stroke-width:2}
+.nodo:hover rect,.nodo.sel rect{stroke-width:4}
+.nodo .tit{font-size:16px;font-weight:700}
+.nodo .cls{font-size:12.5px;font-family:var(--mono)}
+.arista{cursor:pointer;transition:opacity .4s}
+.arista line{stroke:#46525f;stroke-width:2}
+.arista text{font-size:12.5px;font-family:var(--mono);fill:#2a3540}
+.arista rect{fill:#fff}
+.arista:hover text,.arista.sel text{fill:var(--bici);font-weight:700}
+.oculto{opacity:0;pointer-events:none}
+.ficha h4{margin:0 0 4px;font-size:19px}
+.ficha .clase{font-family:var(--mono);font-size:14px;color:var(--suave)}
+.ficha ul{margin:8px 0;padding-left:20px}
+.leyenda{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--suave);margin:8px 4px}
+.leyenda span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--c)}
+
+/* URI */
+.uri-partes{display:flex;flex-wrap:wrap;font:16px/1.4 var(--mono);margin:10px 0}
+.uri-partes button{border:0;border-radius:6px;padding:8px 10px;margin:0 2px 4px 0}
+.form{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:10px 0}
+.form label{display:grid;gap:4px;font-size:14px;color:var(--suave)}
+.form input,.form select{font:16px var(--mono);padding:7px 9px;border:1.5px solid var(--linea);border-radius:7px;min-width:150px;background:#fff;color:var(--tinta)}
+.salida{font:18px var(--mono);background:var(--tinta);color:#fff;border-radius:8px;padding:10px 14px;display:inline-block;word-break:break-all}
+.cuentas{font:15px/1.7 var(--mono);background:#eef1f5;border-radius:8px;padding:10px 14px;margin-top:10px}
+
+/* Constructor de tripletas */
+.frase{font-size:20px;font-weight:600;margin:4px 0 14px}
+.huecos{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.hueco{min-height:70px;border:2px dashed var(--linea);border-radius:10px;padding:8px 10px;background:#fafbfc;text-align:left}
+.hueco small{display:block;color:var(--suave);font-size:13px;font-family:var(--sans)}
+.hueco span{font:14px var(--mono);word-break:break-all}
+.hueco.lleno{border-style:solid;border-color:var(--tinta);background:#fff}
+.fichas{display:grid;gap:10px}
+.fichas div{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+.fichas div > b{width:90px;font-size:14px;color:var(--suave)}
+.ficha-btn{border:1.5px solid var(--linea);background:#fff;border-radius:999px;padding:4px 11px;font:13.5px var(--mono)}
+.ficha-btn:hover{border-color:var(--tinta)}
+.resultado{margin-top:12px;font-size:16px}
+.resultado.ok{color:var(--bien)}.resultado.err{color:var(--mal)}
+.hechas{font:14px/1.7 var(--mono);background:#0f1a24;color:#e7edf3;border-radius:10px;padding:12px 16px;min-height:46px;white-space:pre-wrap}
+
+/* TTL */
+.filtros{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.filtros button{border:1.5px solid var(--linea);background:#fff;border-radius:999px;padding:4px 12px;font-size:15px}
+.filtros button[aria-pressed="true"]{background:var(--tinta);color:#fff;border-color:var(--tinta)}
+.ttl{background:#0f1a24;color:#e7edf3;border-radius:10px;padding:12px 0;font:14px/1.75 var(--mono);overflow:auto}
+.ttl div{padding:0 18px;white-space:pre;cursor:pointer;border-left:4px solid transparent}
+.ttl div:hover{background:#1d2c3a}
+.ttl div.caja{border-left-color:#7fa8d9}
+.ttl div.valor{border-left-color:#8fd18a}
+.ttl div.flecha{border-left-color:#f2c27b}
+.ttl.solo-caja div:not(.caja):not(.cab),.ttl.solo-valor div:not(.valor):not(.cab),.ttl.solo-flecha div:not(.flecha):not(.cab){opacity:.25}
+
+/* Puente */
+.botones{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
+.pnodo{transition:transform .8s cubic-bezier(.5,0,.2,1),opacity .5s}
+.marco-arch{transition:opacity .5s}
+.plinea{transition:opacity .3s}
+.consulta-res{font:15px var(--mono);padding:10px 14px;border-radius:8px;background:#eef1f5}
+
+/* GraphDB */
+.wb{display:grid;grid-template-columns:220px 1fr;border:1px solid var(--linea);border-radius:12px;overflow:hidden;background:var(--hoja)}
+.wb-menu{background:#f0f2f5;border-right:1px solid var(--linea);padding:10px}
+.wb-menu .logo{font-weight:700;padding:6px 8px 10px;font-size:15px}
+.wb-menu button{display:block;width:100%;text-align:left;background:none;border:0;border-radius:6px;padding:7px 10px;font-size:15px}
+.wb-menu button.sub{padding-left:24px;font-size:14px}
+.wb-menu button[aria-pressed="true"]{background:var(--tinta);color:#fff}
+.wb-panel{padding:16px 20px}
+.wb-panel h4{margin:0 0 6px;font-size:19px}
+.repo{display:inline-block;font-size:13px;background:#fff3d6;border:1px solid #e3b75b;border-radius:6px;padding:2px 8px;margin-left:6px}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.presets button{border:1.5px solid var(--linea);background:#fff;border-radius:8px;padding:6px 11px;font-size:14.5px;text-align:left}
+.presets button[aria-pressed="true"]{border-color:var(--tinta);background:var(--tinta);color:#fff}
+textarea{width:100%;min-height:210px;font:14px/1.55 var(--mono);padding:12px;border:1.5px solid var(--linea);border-radius:10px;background:#0f1a24;color:#e7edf3}
+.res-info{font-size:15px;margin:10px 0 6px;color:var(--suave)}
+.como-leer{font-size:15.5px}
+.como-leer li{margin:3px 0}
+
+/* Ensayo */
+.cartas{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
+.carta{background:var(--hoja);border:1.5px solid var(--linea);border-radius:12px;padding:14px 16px;text-align:left;min-height:120px}
+.carta .q{font-weight:700;font-size:16.5px}
+.carta .a{display:none;margin-top:8px;font-size:15.5px;color:#26323e}
+.carta[aria-expanded="true"]{border-color:var(--puente);background:#fffdf8}
+.carta[aria-expanded="true"] .a{display:block}
+.carta .ver{display:block;margin-top:8px;font-size:13px;color:var(--suave)}
+.carta[aria-expanded="true"] .ver{display:none}
+.check{list-style:none;padding:0;margin:0}
+.check li{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--linea)}
+.check input{width:20px;height:20px;margin-top:3px;flex:0 0 20px}
+.check a{font-size:14px}
+
+@media (max-width:860px){
+  .marco{grid-template-columns:1fr}
+  nav.pasos{position:static;height:auto}
+  nav.pasos ol{display:flex;flex-wrap:wrap;gap:4px}
+  nav.pasos li button{width:auto}
+  .huecos{grid-template-columns:1fr}
+  .wb{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="marco">
+  <nav class="pasos" aria-label="Pasos del taller">
+    <h1>Del dato a GraphDB</h1>
+    <p class="sub">Taller práctico con una sola estación: PL JOANIC (Gràcia)</p>
+    <ol id="lista-pasos"></ol>
+    <div class="pie">
+      <button class="estado-gdb" id="estado-gdb" title="Volver a comprobar"><i></i><span>Comprobando GraphDB…</span></button>
+      <a href="exposicion.html">Volver a la exposición</a>
+      <a href="guia_estudio.md">Guía de estudio (texto)</a>
+      <span style="color:#a9b4c1">Teclas ← → para cambiar de paso. Las palabras subrayadas en azul se pueden tocar.</span>
+    </div>
+  </nav>
+
+  <main id="contenido">
+
+  <!-- 1 -->
+  <section class="paso" data-titulo="El dato crudo">
+    <p class="antetitulo">Paso 1 de 9</p>
+    <h2>Todo empieza con lo que devuelve una API</h2>
+    <p class="intro">La API de CityBikes contesta con un <button class="t" data-t="json">JSON</button>: una lista de estaciones, cada una con sus datos. Todavía no hay ningún grafo, son solo datos sueltos. Tocá cada campo para ver qué significa y a dónde va después.</p>
+    <pre class="codigo" id="json-crudo"></pre>
+    <div class="explica" id="json-explica">Tocá un campo en azul (por ejemplo <code>free_bikes</code>).</div>
+
+    <h3>Después de limpiar (Entregable 2): dos tablas</h3>
+    <p class="lectura">En la limpieza se separó lo que <b>no cambia</b> (dónde está la estación) de lo que <b>cambia cada minuto</b> (cuántas bicis tiene). Esa separación es la que después se convierte en dos cajas distintas del modelo.</p>
+    <p class="lectura"><b>citybikes_estaciones.csv</b> (no cambia)</p>
+    <div class="tabla"><table><thead><tr><th>id_estacion</th><th>uid</th><th>nombre_original</th><th>nombre_limpio</th><th>latitud</th><th>longitud</th><th>id_red</th></tr></thead>
+      <tbody><tr><td class="mono">00028670e3d01438515caba403ffd680</td><td>106</td><td class="mono">"&nbsp;PL&nbsp;&nbsp;JOANIC - C / BRUNIQUER, 59"</td><td>PL JOANIC - C / BRUNIQUER, 59</td><td>41.4055198</td><td>2.1622548</td><td>bicing</td></tr></tbody></table></div>
+    <p class="lectura"><b>citybikes_estado.csv</b> (cambia en cada captura)</p>
+    <div class="tabla"><table><thead><tr><th>id_estacion</th><th>captura_utc</th><th>free_bikes</th><th>empty_slots</th><th>ebikes</th><th>normal_bikes</th><th>online</th></tr></thead>
+      <tbody><tr><td class="mono">00028670e3d01438515caba403ffd680</td><td>2026-11-12T16:30:24+00:00</td><td>1</td><td>5</td><td>0</td><td>1</td><td>True</td></tr></tbody></table></div>
+    <div class="decir"><b>Lo que podés decir</b>«Partimos de tres APIs: CityBikes, Open Data BCN y Copernicus. Primero limpiamos y separamos lo fijo de lo que cambia. Por ejemplo, la estación PL JOANIC a las 17:30 tenía 1 bici y 5 anclajes libres.»</div>
+  </section>
+
+  <!-- 2 -->
+  <section class="paso" data-titulo="¿Caja o valor?">
+    <p class="antetitulo">Paso 2 de 9</p>
+    <h2>¿De qué cosas hablan los datos?</h2>
+    <p class="intro">Antes de dibujar, separás dos tipos de información: las <b>cosas</b>, que serán una <button class="t" data-t="clase">caja</button> del modelo, y los <b>valores</b>, que van escritos dentro de una caja como <button class="t" data-t="literal">atributo</button>.</p>
+    <div class="regla">La pregunta que decide todo: <b>¿voy a decir algo más sobre esto?</b> Si la respuesta es sí, es una caja. Si es solo un número, un texto o una fecha, es un valor.</div>
+    <p>Clasificá cada elemento: <span class="marcador" id="marcador-cajas">0 de 11</span></p>
+    <div class="items" id="items-cajas"></div>
+    <div class="botones"><button class="btn chico" id="reiniciar-cajas">Volver a empezar</button></div>
+  </section>
+
+  <!-- 3 -->
+  <section class="paso" data-titulo="El modelo">
+    <p class="antetitulo">Paso 3 de 9</p>
+    <h2>Armá el modelo pieza por pieza</h2>
+    <p class="intro">Las cajas del paso anterior se dibujan y se unen con flechas. Cada flecha es una relación. Apretá <b>Siguiente pieza</b> para construirlo como en clase, o tocá cualquier caja o flecha para ver por qué existe.</p>
+    <div class="botones">
+      <button class="btn primario" id="modelo-sig">Siguiente pieza</button>
+      <button class="btn" id="modelo-todo">Mostrar todo</button>
+      <button class="btn" id="modelo-cero">Empezar de cero</button>
+    </div>
+    <div class="tarjeta" id="modelo-narra" style="background:var(--puente-claro);border-color:#e7c98f">Empezamos con un lienzo vacío. La primera pieza es la estación, porque todas las preguntas del proyecto buscan estaciones.</div>
+    <div class="lienzo"><svg id="svg-modelo" viewBox="0 0 1000 560" role="img" aria-label="Modelo de datos interactivo"></svg>
+      <div class="leyenda">
+        <span style="--c:var(--bici)">Bicing (CityBikes)</span>
+        <span style="--c:var(--terr)">Territorio (Open Data BCN)</span>
+        <span style="--c:var(--aire)">Aire (Copernicus CAMS)</span>
+        <span style="--c:var(--puente)">Puente entre fuentes</span>
+      </div>
+    </div>
+    <div class="tarjeta ficha" id="modelo-ficha">Tocá una caja o una flecha.</div>
+    <div class="regla">Tres reglas explican todo el diagrama: (1) lo que cambia con el tiempo es una <code>Observation</code>; (2) todo «dónde» usa <code>containedInPlace</code>; (3) se reutiliza vocabulario estándar, y <code>vocab:</code> solo se usa cuando falta algo.</div>
+  </section>
+
+  <!-- 4 -->
+  <section class="paso" data-titulo="La URI">
+    <p class="antetitulo">Paso 4 de 9</p>
+    <h2>Cada cosa necesita un nombre único: la URI</h2>
+    <p class="intro">Una <button class="t" data-t="uri">URI</button> es como el número de cédula de una cosa: dos cosas distintas nunca comparten la misma, y la misma cosa siempre tiene la misma.</p>
+    <div class="tarjeta">
+      <b>¿Por qué no usar el nombre de la estación?</b>
+      <p style="margin:6px 0 0">Porque en Barcelona hay <b>dos</b> estaciones que empiezan con «PL JOANIC»: una en <i>C / Bruniquer, 59</i> y otra en <i>C / Ramon y Cajal, 152</i>. Además, los nombres tienen espacios, barras y tildes. Por eso se usa el <code>id</code> que da CityBikes, que es único.</p>
+    </div>
+    <h3>Las partes de una URI (tocá cada una)</h3>
+    <div class="uri-partes" id="uri-partes"></div>
+    <div class="explica" id="uri-explica">Tocá una parte de la URI.</div>
+
+    <h3>Fabricá URIs</h3>
+    <div class="form">
+      <label>Tipo de cosa<select id="fab-tipo"><option value="estacion">Estación</option><option value="barrio">Barrio</option><option value="distrito">Distrito</option><option value="estado">Estado (observación)</option></select></label>
+      <label>Identificador<input id="fab-id" value="00028670e3d01438515caba403ffd680"></label>
+    </div>
+    <div class="salida" id="fab-salida"></div>
+    <p class="lectura" id="fab-nota" style="color:var(--suave)"></p>
+
+    <h3>Calculadora de la celda CAMS (el nombre que une las fuentes)</h3>
+    <p class="lectura">Copernicus divide el mapa en cuadrados de 0,1° (unos 11 km) y da un valor de aire por cuadrado. El nombre de la celda se <b>calcula</b> con el centro del cuadrado. Probá con la estación y después con un punto de aire que cae en el mismo cuadrado.</p>
+    <div class="form">
+      <label>Latitud<input id="cel-lat" value="41.4055198"></label>
+      <label>Longitud<input id="cel-lon" value="2.1622548"></label>
+      <button class="btn chico" data-punto="41.4055198,2.1622548">Usar PL JOANIC</button>
+      <button class="btn chico" data-punto="41.43,2.12">Usar un punto de aire cercano</button>
+      <button class="btn chico" data-punto="41.3897,2.1931">Usar una estación del mar</button>
+    </div>
+    <div class="salida" id="cel-salida"></div>
+    <div class="cuentas" id="cel-cuentas"></div>
+    <div class="decir"><b>Lo que podés decir</b>«La URI de la celda no la inventamos a mano, la calculamos con la ubicación. Bicing y Copernicus llegan cada uno por su lado a <code>celda_41.45_2.15</code>, sin ponerse de acuerdo.»</div>
+  </section>
+
+  <!-- 5 -->
+  <section class="paso" data-titulo="Armar tripletas">
+    <p class="antetitulo">Paso 5 de 9</p>
+    <h2>Pasá cada frase a una tripleta</h2>
+    <p class="intro">Una <button class="t" data-t="tripleta">tripleta</button> es una frase de tres partes: <button class="t" data-t="sujeto">sujeto</button>, <button class="t" data-t="predicado">predicado</button> y <button class="t" data-t="objeto">objeto</button>. Tocá las fichas para completar los tres huecos. Si te equivocás, tocá el hueco para vaciarlo.</p>
+    <div class="tarjeta">
+      <p class="antetitulo" id="tri-num">Frase 1 de 7</p>
+      <p class="frase" id="tri-frase"></p>
+      <div class="huecos">
+        <button class="hueco" data-h="0"><small>Sujeto (¿de quién?)</small><span></span></button>
+        <button class="hueco" data-h="1"><small>Predicado (¿qué se dice?)</small><span></span></button>
+        <button class="hueco" data-h="2"><small>Objeto (¿qué valor o qué cosa?)</small><span></span></button>
+      </div>
+      <div class="fichas" id="tri-fichas"></div>
+      <div class="botones">
+        <button class="btn primario" id="tri-comprobar">Comprobar</button>
+        <button class="btn" id="tri-pista">Pista</button>
+        <button class="btn" id="tri-sig" disabled>Siguiente frase</button>
+      </div>
+      <div class="resultado" id="tri-res" aria-live="polite"></div>
+    </div>
+    <h3>Las tripletas que ya armaste</h3>
+    <div class="hechas" id="tri-hechas"># todavía ninguna</div>
+    <div class="regla"><b>¿<code>data:</code> o comillas?</b> Si el objeto es una cosa sobre la que se dicen más frases (un barrio, una celda), va con <code>data:</code>. Si es un valor final (un nombre, un número), va entre comillas o como número.</div>
+  </section>
+
+  <!-- 6 -->
+  <section class="paso" data-titulo="El archivo TTL">
+    <p class="antetitulo">Paso 6 de 9</p>
+    <h2>El TTL: todas las tripletas juntas en un archivo</h2>
+    <p class="intro">Python (con la librería rdflib) escribe las tripletas en archivos <button class="t" data-t="ttl">TTL</button>. Tocá una línea para saber de qué parte del diagrama sale, o filtrá por tipo.</p>
+    <div class="filtros" id="ttl-filtros">
+      <button aria-pressed="true" data-f="">Todo</button>
+      <button aria-pressed="false" data-f="caja">Solo cajas (rdf:type)</button>
+      <button aria-pressed="false" data-f="valor">Solo valores (atributos)</button>
+      <button aria-pressed="false" data-f="flecha">Solo flechas (relaciones)</button>
+    </div>
+    <div class="ttl" id="ttl"></div>
+    <div class="explica" id="ttl-explica">Tocá una línea. El <code>;</code> significa «mismo sujeto, otra frase» y el <code>.</code> cierra el sujeto.</div>
+    <p class="lectura" style="color:var(--suave);font-size:15px">Fragmento con los datos reales de PL JOANIC; los archivos completos están en <a href="archivos/bicing.ttl.html">bicing.ttl</a>, <a href="archivos/barrios.ttl.html">barrios.ttl</a> y <a href="archivos/calidad_aire.ttl.html">calidad_aire.ttl</a>.</p>
+  </section>
+
+  <!-- 7 -->
+  <section class="paso" data-titulo="El puente">
+    <p class="antetitulo">Paso 7 de 9</p>
+    <h2>Por qué dos archivos se convierten en un solo grafo</h2>
+    <p class="intro">En un <button class="t" data-t="grafo">grafo</button>, <b>la misma URI es el mismo nodo</b>. Cargá los dos archivos y mirá qué pasa con la celda.</p>
+    <div class="botones">
+      <button class="btn" id="pu-sep">1. Archivos separados</button>
+      <button class="btn primario" id="pu-cargar">2. Cargar los dos en GraphDB</button>
+      <button class="btn" id="pu-romper">3. ¿Y si el nombre difiere en un carácter?</button>
+    </div>
+    <div class="lienzo"><svg id="svg-puente" viewBox="0 0 900 330" role="img" aria-label="Animación de la unión de las fuentes"></svg></div>
+    <p class="lectura"><b>La consulta que cruza las dos fuentes</b> usa la misma variable <code>?celda</code> dos veces:</p>
+    <pre class="codigo"><span class="c"># una frase de bicing.ttl y otra de calidad_aire.ttl</span>
+?estacion  schema:containedInPlace  <span class="n">?celda</span> .
+?medicion  schema:observationAbout  <span class="n">?celda</span> .</pre>
+    <div class="consulta-res" id="pu-res">Resultado: —</div>
+    <div class="decir"><b>Lo que podés decir</b>«No hicimos un join. Las dos fuentes usan la misma URI para la celda, así que GraphDB crea un solo nodo y las flechas de las dos fuentes llegan a él. Eso es interoperabilidad.»</div>
+  </section>
+
+  <!-- 8 -->
+  <section class="paso" data-titulo="GraphDB">
+    <p class="antetitulo">Paso 8 de 9</p>
+    <h2>GraphDB: donde viven las tripletas</h2>
+    <p class="intro">Excel guarda filas; <button class="t" data-t="graphdb">GraphDB</button> guarda frases (tripletas). Con él hacés tres cosas: <b>cargar</b> los TTL, <b>preguntar</b> en <button class="t" data-t="sparql">SPARQL</button> y <b>ver</b> el grafo dibujado.</p>
+
+    <h3>Recorré las pantallas (tocá el menú)</h3>
+    <div class="wb">
+      <div class="wb-menu" id="wb-menu"><div class="logo">GraphDB <span class="repo">bcn-kg</span></div></div>
+      <div class="wb-panel" id="wb-panel"></div>
+    </div>
+
+    <h3>Practicá consultas reales</h3>
+    <p class="lectura">Si GraphDB está encendido, estas consultas se ejecutan de verdad sobre el repositorio <code>bcn-kg</code>. Si no, se muestra el resultado guardado. Podés editar la consulta antes de ejecutarla.</p>
+    <div class="presets" id="presets"></div>
+    <textarea id="sparql" spellcheck="false" aria-label="Consulta SPARQL"></textarea>
+    <div class="botones">
+      <button class="btn primario" id="ejecutar">Ejecutar</button>
+      <a class="btn" id="abrir-gdb" target="_blank" rel="noopener" style="text-decoration:none">Abrir esta consulta en GraphDB</a>
+    </div>
+    <div class="tarjeta como-leer" id="como-leer"></div>
+    <div class="res-info" id="res-info" aria-live="polite"></div>
+    <div class="tabla" id="res-tabla"></div>
+  </section>
+
+  <!-- 9 -->
+  <section class="paso" data-titulo="Ensayo">
+    <p class="antetitulo">Paso 9 de 9</p>
+    <h2>Ensayo para la exposición</h2>
+    <p class="intro">Primero respondé en voz alta y después tocá la tarjeta para comparar.</p>
+    <div class="cartas" id="cartas"></div>
+    <h3>Guion de la demo en GraphDB</h3>
+    <p class="lectura">Marcá cada paso mientras lo practicás. Las marcas quedan guardadas en este navegador.</p>
+    <ul class="check" id="checklist"></ul>
+    <div class="botones"><button class="btn chico" id="limpiar-check">Desmarcar todo</button></div>
+  </section>
+
+  <div class="navpaso">
+    <button class="btn" id="ant">← Anterior</button>
+    <button class="btn primario" id="sig">Siguiente →</button>
+  </div>
+  </main>
+</div>
+
+<script>
+"use strict";
+const GDB = "http://localhost:7200";
+const REPO = "bcn-kg";
+const EST = "estacion_00028670e3d01438515caba403ffd680";
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const guardar = (k, v) => { try { localStorage.setItem("taller-" + k, JSON.stringify(v)); } catch (e) {} };
+const leer = (k, d) => { try { const v = localStorage.getItem("taller-" + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } };
+
+/* ---------- Diccionario ---------- */
+const DIC = {
+  json: ["JSON", "El formato en que responden casi todas las APIs: llaves con valores, como \"free_bikes\": 1.", null],
+  clase: ["Clase (caja)", "Un tipo de cosa: Estación, Barrio, Celda. En el diagrama es una caja; en RDF se declara con rdf:type.", "data:estacion_… rdf:type vocab:EstacionBicicleta"],
+  literal: ["Valor o literal", "Un dato final: un texto, un número o una fecha. Va entre comillas y no se dicen más frases sobre él.", "\"PL JOANIC - C / BRUNIQUER, 59\"\n\"1\"^^xsd:nonNegativeInteger"],
+  uri: ["URI", "El nombre único y global de una cosa. Es un identificador, como una cédula; no hace falta que abra una página web.", "http://example.org/bcn-kg/data/barrio_31\n= data:barrio_31"],
+  prefijo: ["Prefijo", "Una abreviatura para no escribir la URI entera. data: reemplaza a http://example.org/bcn-kg/data/.", "@prefix data: <http://example.org/bcn-kg/data/> ."],
+  tripleta: ["Tripleta", "Una frase de tres partes: sujeto, predicado y objeto. Un grafo es un montón de tripletas.", "data:barrio_31  schema:name  \"la Vila de Gràcia\""],
+  sujeto: ["Sujeto", "De quién se habla. Siempre es una URI.", "data:estacion_00028670…"],
+  predicado: ["Predicado", "Qué se dice del sujeto: es el «verbo» de la frase. Sale de un atributo o de una flecha del modelo.", "schema:containedInPlace  («está en»)"],
+  objeto: ["Objeto", "El dato o la otra cosa. Si es otra cosa, es una URI (data:…); si es un valor, va entre comillas.", "data:barrio_31   o   \"la Vila de Gràcia\""],
+  ttl: ["TTL (Turtle)", "Un archivo de texto donde se escriben tripletas. El ; repite el sujeto y el . lo cierra.", null],
+  grafo: ["Grafo", "Nodos (las cosas) unidos por flechas (los predicados). Si dos tripletas usan la misma URI, hablan del mismo nodo.", null],
+  graphdb: ["GraphDB", "Una base de datos de tripletas (triplestore). Se carga con TTL, se consulta con SPARQL y dibuja el grafo. Corre en localhost:7200.", null],
+  sparql: ["SPARQL", "El lenguaje para preguntarle al grafo. Escribís tripletas con huecos (?variables) y GraphDB las completa.", "?estacion schema:containedInPlace ?celda ."],
+  repo: ["Repositorio", "Una base de datos dentro de GraphDB. El nuestro se llama bcn-kg; hay que elegirlo arriba a la derecha antes de consultar.", null],
+  observation: ["Observation", "Una medición con fecha: «a tal hora, tal cosa valía tanto». Se usa para el estado de la estación y para el aire.", "schema:Observation"],
+  celda: ["Celda CAMS", "Un cuadrado de 0,1° (unos 11 km) en el que Copernicus da un solo valor de aire. Su nombre sale de las coordenadas de su centro.", "data:celda_41.45_2.15"],
+  interop: ["Interoperabilidad", "Que datos de fuentes distintas se puedan usar juntos. Acá se logra porque comparten URIs y vocabularios.", null],
+  namedgraph: ["Grafo con nombre", "Una etiqueta que agrupa tripletas dentro del repositorio. Usamos uno solo, graph/bcn-kg, para que todo quede junto.", "http://example.org/bcn-kg/graph/bcn-kg"]
+};
+let popAbierto = null;
+function cerrarPop() { if (popAbierto) { popAbierto.remove(); popAbierto = null; } }
+document.addEventListener("click", e => {
+  const t = e.target.closest(".t");
+  if (!t) { if (!e.target.closest(".pop")) cerrarPop(); return; }
+  e.stopPropagation();
+  const misma = popAbierto && popAbierto.dataset.de === t.dataset.t;
+  cerrarPop();
+  if (misma) return;
+  const d = DIC[t.dataset.t]; if (!d) return;
+  const p = document.createElement("div");
+  p.className = "pop"; p.dataset.de = t.dataset.t; p.setAttribute("role", "tooltip");
+  p.innerHTML = `<b>${esc(d[0])}</b>${esc(d[1])}${d[2] ? `<span class="ej">${esc(d[2])}</span>` : ""}`;
+  document.body.appendChild(p);
+  const r = t.getBoundingClientRect();
+  const left = Math.min(window.scrollX + r.left, window.scrollX + document.documentElement.clientWidth - p.offsetWidth - 12);
+  p.style.left = Math.max(8, left) + "px";
+  p.style.top = (window.scrollY + r.bottom + 8) + "px";
+  popAbierto = p;
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape") cerrarPop(); });
+
+/* ---------- Navegación ---------- */
+const pasos = $$("section.paso");
+const lista = $("#lista-pasos");
+let actual = 0;
+let hechos = new Set(leer("hechos", []));
+pasos.forEach((s, i) => {
+  const li = document.createElement("li");
+  li.innerHTML = `<button data-i="${i}">${esc(s.dataset.titulo)}</button>`;
+  lista.appendChild(li);
+});
+function ir(i) {
+  if (i < 0 || i >= pasos.length) return;
+  hechos.add(actual); guardar("hechos", [...hechos]);
+  actual = i; guardar("paso", i);
+  pasos.forEach((s, j) => s.classList.toggle("activo", j === i));
+  $$("#lista-pasos button").forEach((b, j) => {
+    b.toggleAttribute("aria-current", false);
+    if (j === i) b.setAttribute("aria-current", "step");
+    b.classList.toggle("hecho", hechos.has(j) && j !== i);
+  });
+  $("#ant").disabled = i === 0;
+  $("#sig").disabled = i === pasos.length - 1;
+  cerrarPop();
+  window.scrollTo({top: 0});
+}
+lista.addEventListener("click", e => { const b = e.target.closest("button"); if (b) ir(+b.dataset.i); });
+$("#ant").onclick = () => ir(actual - 1);
+$("#sig").onclick = () => ir(actual + 1);
+document.addEventListener("keydown", e => {
+  if (e.target.closest("input,textarea,select")) return;
+  if (e.key === "ArrowRight") ir(actual + 1);
+  if (e.key === "ArrowLeft") ir(actual - 1);
+});
+
+/* ---------- Paso 1: JSON ---------- */
+const CAMPOS = {
+  id: ["Identificador único de CityBikes.", "Se usa para fabricar la URI: data:estacion_00028670… (paso 4)."],
+  name: ["Nombre de la estación, con espacios de más.", "Se limpia y queda como valor: schema:name \"PL JOANIC - C / BRUNIQUER, 59\"."],
+  latitude: ["Latitud (norte–sur).", "Valor geo:lat de la estación y, además, sirve para calcular la celda CAMS."],
+  longitude: ["Longitud (este–oeste).", "Valor geo:long de la estación y, además, sirve para calcular la celda CAMS."],
+  free_bikes: ["Bicis estacionadas y disponibles en ese momento.", "Cambia cada minuto: va al Estado (Observation) como vocab:bicicletasDisponibles."],
+  empty_slots: ["Anclajes vacíos, donde se puede dejar una bici.", "Va al Estado como vocab:anclajesLibres."],
+  timestamp: ["Momento exacto de la captura.", "Va al Estado como schema:observationDate. Por eso el estado es una observación con fecha."],
+  uid: ["Número corto de la estación en Bicing.", "Valor schema:identifier \"106\"."],
+  ebikes: ["Cuántas de las bicis son eléctricas.", "Va al Estado como vocab:bicicletasElectricas."],
+  normal_bikes: ["Cuántas son mecánicas.", "Va al Estado como vocab:bicicletasMecanicas."],
+  online: ["Si la estación está funcionando.", "Va al Estado como vocab:enLinea."]
+};
+const json = [
+  ["{", null],
+  ['  "<k>id</k>": <s>"00028670e3d01438515caba403ffd680"</s>,', "id"],
+  ['  "<k>name</k>": <s>" PL  JOANIC - C / BRUNIQUER, 59"</s>,', "name"],
+  ['  "<k>latitude</k>": <n>41.4055198</n>,', "latitude"],
+  ['  "<k>longitude</k>": <n>2.1622548</n>,', "longitude"],
+  ['  "<k>free_bikes</k>": <n>1</n>,', "free_bikes"],
+  ['  "<k>empty_slots</k>": <n>5</n>,', "empty_slots"],
+  ['  "<k>timestamp</k>": <s>"2026-11-12T16:30:24.896143Z"</s>,', "timestamp"],
+  ['  "extra": {', null],
+  ['    "<k>uid</k>": <n>106</n>, "<k>ebikes</k>": <n>0</n>, "<k>normal_bikes</k>": <n>1</n>, "<k>online</k>": <n>true</n>', null],
+  ["  }", null], ["}", null]
+];
+$("#json-crudo").innerHTML = '<span class="c">// una estación de la respuesta de CityBikes (recortada)</span>\n' + json.map(([l]) =>
+  esc(l).replace(/&lt;k&gt;(.*?)&lt;\/k&gt;/g, '<span class="k" tabindex="0" role="button" data-k="$1">$1</span>')
+        .replace(/&lt;s&gt;(.*?)&lt;\/s&gt;/g, '<span class="s">$1</span>')
+        .replace(/&lt;n&gt;(.*?)&lt;\/n&gt;/g, '<span class="n">$1</span>')).join("\n");
+function verCampo(el) {
+  $$("#json-crudo .k").forEach(k => k.classList.toggle("sel", k === el));
+  const c = CAMPOS[el.dataset.k];
+  $("#json-explica").innerHTML = `<b><code>${esc(el.dataset.k)}</code>:</b> ${esc(c[0])}<br><b>Después:</b> ${esc(c[1])}`;
+}
+$("#json-crudo").addEventListener("click", e => { const k = e.target.closest(".k"); if (k) verCampo(k); });
+$("#json-crudo").addEventListener("keydown", e => { const k = e.target.closest(".k"); if (k && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); verCampo(k); } });
+
+/* ---------- Paso 2: cajas o valores ---------- */
+const ITEMS = [
+  ["PL JOANIC (la estación)", "caja", "Es una cosa: de ella decimos su nombre, su barrio, su celda… Es la caja Estación."],
+  ["1 bici disponible", "valor", "Es solo un número. Va dentro de la caja Estado como vocab:bicicletasDisponibles."],
+  ["la Vila de Gràcia (el barrio)", "caja", "Es una cosa: tiene nombre y está dentro de un distrito. Es la caja Barrio."],
+  ["Gràcia (el distrito)", "caja", "Es una cosa: tiene nombre y está dentro de Barcelona. Es la caja Distrito."],
+  ["41.4055 (la latitud)", "valor", "Es un número. Va dentro de la caja Estación como geo:lat."],
+  ["El estado de la estación a las 17:30", "caja", "Parece un dato, pero es una cosa: tiene fecha, bicis, anclajes… Es una Observation separada de la estación."],
+  ["El cuadrado CAMS 41.45, 2.15", "caja", "Es una cosa: a ella apuntan las estaciones y las mediciones de aire. Es la caja CeldaModelo, el puente."],
+  ["NO₂ (el contaminante)", "caja", "Es una cosa, no un texto: así se puede pedir «todas las mediciones de NO₂». Es la caja Contaminante."],
+  ["20,5 µg/m³", "valor", "Es un número. Va dentro de la medición como schema:value."],
+  ["Bicing (la red)", "caja", "Es una cosa: tiene operadores, presta servicio en Barcelona y se enlaza con DBpedia. Es la caja Red."],
+  ["\"PL JOANIC - C / BRUNIQUER, 59\" (el nombre)", "valor", "Es un texto. Va dentro de la caja Estación como schema:name."]
+];
+function pintarCajas() {
+  const resp = leer("cajas", {});
+  $("#items-cajas").innerHTML = ITEMS.map(([txt, ok, por], i) => {
+    const r = resp[i]; const cls = r ? (r === ok ? "ok" : "err") : "";
+    const msg = r ? (r === ok ? "Correcto. " : `No: es ${ok === "caja" ? "una caja" : "un valor"}. `) + por : "";
+    return `<div class="item ${cls}"><p>${esc(txt)}</p><div class="op">
+      <button data-i="${i}" data-r="caja" aria-pressed="${r === "caja"}">Caja (cosa)</button>
+      <button data-i="${i}" data-r="valor" aria-pressed="${r === "valor"}">Valor</button></div>
+      <p class="fb">${esc(msg)}</p></div>`;
+  }).join("");
+  const bien = ITEMS.filter((it, i) => resp[i] === it[1]).length;
+  $("#marcador-cajas").textContent = `${bien} de ${ITEMS.length} correctas`;
+}
+$("#items-cajas").addEventListener("click", e => {
+  const b = e.target.closest("button[data-r]"); if (!b) return;
+  const resp = leer("cajas", {}); resp[b.dataset.i] = b.dataset.r; guardar("cajas", resp); pintarCajas();
+});
+$("#reiniciar-cajas").onclick = () => { guardar("cajas", {}); pintarCajas(); };
+pintarCajas();
+
+/* ---------- Paso 3: modelo ---------- */
+const COL = {bici: ["#2d5f9a", "#e6eef8"], terr: ["#6b4fa0", "#efeaf7"], aire: ["#2e7d3a", "#e7f3e9"], puente: ["#a86d12", "#fbf0dc"]};
+const NODOS = {
+  estacion: {x: 330, y: 200, t: "Estación", c: "vocab:EstacionBicicleta", col: "bici",
+    clase: "vocab:EstacionBicicleta (subclase de schema:CivicStructure)",
+    attrs: ["schema:name → \"PL JOANIC - C / BRUNIQUER, 59\"", "geo:lat → 41.4055198", "geo:long → 2.1622548", "vocab:distanciaACeldaModeloKm → 5.0504"],
+    por: "Es el centro del modelo: todas las preguntas de competencia buscan estaciones. Solo guarda lo que no cambia."},
+  estado: {x: 40, y: 40, t: "Estado", c: "schema:Observation", col: "bici",
+    clase: "schema:Observation (también sosa:Observation)",
+    attrs: ["vocab:bicicletasDisponibles → 1", "vocab:anclajesLibres → 5", "vocab:bicicletasElectricas → 0", "schema:observationDate → 2026-11-12T16:30:24"],
+    por: "Las bicis cambian cada minuto. Si estuvieran dentro de la estación, cada captura borraría la anterior. Por eso es una observación con fecha que apunta a la estación."},
+  red: {x: 40, y: 380, t: "Red Bicing", c: "vocab:RedBicicletas", col: "bici",
+    clase: "vocab:RedBicicletas (subclase de schema:Service)",
+    attrs: ["schema:name → \"Bicing\"", "schema:sameAs → dbpedia:Bicing", "schema:provider → BSM, CESPA, PBSC", "schema:areaServed → data:Barcelona"],
+    por: "Dice a qué sistema pertenece la estación y quién lo opera. El sameAs enlaza con DBpedia, un dato externo."},
+  barrio: {x: 620, y: 40, t: "Barrio", c: "vocab:Barrio", col: "terr",
+    clase: "vocab:Barrio (subclase de schema:AdministrativeArea)",
+    attrs: ["schema:name → \"la Vila de Gràcia\"", "schema:identifier → 31"],
+    por: "Viene de Open Data BCN. Permite preguntar por zona de la ciudad. Se calculó en qué barrio cae cada estación por sus coordenadas."},
+  distrito: {x: 810, y: 160, t: "Distrito", c: "vocab:Distrito", col: "terr",
+    clase: "vocab:Distrito (subclase de schema:AdministrativeArea)",
+    attrs: ["schema:name → \"Gràcia\"", "schema:identifier → 6"],
+    por: "El nivel de arriba del barrio. La estación no apunta directo al distrito: se deduce por la cadena estación → barrio → distrito."},
+  barcelona: {x: 810, y: 290, t: "Barcelona", c: "schema:City", col: "terr",
+    clase: "schema:City", attrs: ["schema:name → \"Barcelona\""],
+    por: "La raíz del territorio. Igual que Quito → Ecuador en el ejemplo de clase."},
+  celda: {x: 560, y: 330, t: "Celda CAMS", c: "vocab:CeldaModelo", col: "puente",
+    clase: "vocab:CeldaModelo (subclase de schema:Place)",
+    attrs: ["geo:lat → 41.45 (centro del cuadrado)", "geo:long → 2.15", "dcterms:source → Copernicus CAMS European"],
+    por: "Es el puente. Copernicus da un valor de aire por cuadrado; la estación dice «estoy en este cuadrado» y la medición dice «soy de este cuadrado». Las dos apuntan al mismo nodo."},
+  medicion: {x: 560, y: 470, t: "Medición de aire", c: "schema:Observation", col: "aire",
+    clase: "schema:Observation (la misma clase que el Estado)",
+    attrs: ["schema:value → 20.5 (µg/m³)", "schema:observationDate → 2026-11-12T17:00", "sosa:observedProperty → data:contaminante_NO2"],
+    por: "El aire también cambia con la hora, así que también es una Observation. Se reutiliza la misma clase en las dos fuentes."},
+  contaminante: {x: 140, y: 470, t: "Contaminante", c: "vocab:Contaminante", col: "aire",
+    clase: "vocab:Contaminante (subclase de sosa:ObservableProperty)",
+    attrs: ["schema:name → \"NO2\" (también PM10 y PM2.5)"],
+    por: "Es un nodo y no un texto para poder pedir «todas las mediciones de NO₂» sin comparar palabras."}
+};
+const ARISTAS = [
+  ["estado", "estacion", "schema:observationAbout", "«El estado es sobre esta estación». Une lo que cambia con lo fijo."],
+  ["estacion", "red", "dcterms:isPartOf", "«La estación es parte de la red Bicing»."],
+  ["estacion", "barrio", "schema:containedInPlace", "«La estación está en el barrio». Primer peldaño de la escalera de lugares."],
+  ["barrio", "distrito", "schema:containedInPlace", "«El barrio está en el distrito». El mismo predicado que antes: todo «dónde» usa containedInPlace."],
+  ["distrito", "barcelona", "schema:containedInPlace", "«El distrito está en Barcelona»."],
+  ["estacion", "celda", "schema:containedInPlace", "«La estación está en la celda 41.45, 2.15». Es la mitad del puente que viene de Bicing."],
+  ["medicion", "celda", "schema:observationAbout", "«La medición es sobre la celda 41.45, 2.15». Es la mitad del puente que viene de Copernicus."],
+  ["medicion", "contaminante", "sosa:observedProperty", "«La medición mide NO₂»."]
+];
+const ORDEN = [
+  ["n", "estacion", "La estación, en el centro: todas las preguntas buscan estaciones."],
+  ["n", "estado", "Lo que cambia (bicis, anclajes) va aparte, en una Observation con fecha."],
+  ["a", 0, "El estado apunta a la estación con observationAbout."],
+  ["n", "red", "La red Bicing, a la que pertenece la estación."],
+  ["a", 1, "La estación es parte de la red (dcterms:isPartOf)."],
+  ["n", "barrio", "Entra la segunda fuente, Open Data BCN: el barrio."],
+  ["a", 2, "La estación está en el barrio (containedInPlace)."],
+  ["n", "distrito", "Arriba del barrio, el distrito."],
+  ["a", 3, "El barrio está en el distrito: el mismo predicado otra vez."],
+  ["n", "barcelona", "Y arriba de todo, Barcelona."],
+  ["a", 4, "El distrito está en Barcelona."],
+  ["n", "celda", "Entra la tercera fuente, Copernicus: la celda de aire. Es el puente."],
+  ["a", 5, "La estación está en la celda (calculada con su latitud y longitud)."],
+  ["n", "medicion", "La medición de aire: otra Observation con fecha."],
+  ["a", 6, "La medición es sobre la misma celda. Ya están conectadas las fuentes."],
+  ["n", "contaminante", "El contaminante es un nodo, no un texto."],
+  ["a", 7, "La medición mide un contaminante (sosa:observedProperty). Modelo completo."]
+];
+const URIS = {estacion: "data:estacion_00028670…", estado: "data:estado_00028670…_20261112T163024", red: "data:red_bicing", barrio: "data:barrio_31", distrito: "data:distrito_06", barcelona: "data:Barcelona", celda: "data:celda_41.45_2.15", medicion: "data:obs_celda_41.45_2.15_20261112T170000_NO2", contaminante: "data:contaminante_NO2"};
+const W = 180, H = 64;
+const svgM = $("#svg-modelo");
+const NS = "http://www.w3.org/2000/svg";
+function el(tag, at, padre) { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (padre) padre.appendChild(e); return e; }
+function borde(a, b) {
+  const ax = a.x + W / 2, ay = a.y + H / 2, bx = b.x + W / 2, by = b.y + H / 2;
+  const dx = bx - ax, dy = by - ay;
+  const f = d => { const tx = Math.abs(dx) > 0 ? (W / 2) / Math.abs(dx) : Infinity; const ty = Math.abs(dy) > 0 ? (H / 2) / Math.abs(dy) : Infinity; return Math.min(tx, ty); };
+  const t = f();
+  return [ax + dx * t, ay + dy * t, bx - dx * t, by - dy * t];
+}
+el("defs", {}, svgM).innerHTML = '<marker id="punta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#46525f"/></marker>';
+const gA = el("g", {}, svgM), gN = el("g", {}, svgM);
+ARISTAS.forEach(([a, b, p], i) => {
+  const [x1, y1, x2, y2] = borde(NODOS[a], NODOS[b]);
+  const g = el("g", {class: "arista oculto", "data-a": i, tabindex: 0, role: "button", "aria-label": p}, gA);
+  el("line", {x1, y1, x2, y2, "marker-end": "url(#punta)"}, g);
+  const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+  const tw = p.length * 7.4 + 10;
+  el("rect", {x: mx - tw / 2, y: my - 11, width: tw, height: 20, rx: 4}, g);
+  const tx = el("text", {x: mx, y: my + 4, "text-anchor": "middle"}, g); tx.textContent = p;
+});
+for (const [k, n] of Object.entries(NODOS)) {
+  const [borde_, fondo] = COL[n.col];
+  const g = el("g", {class: "nodo oculto", "data-n": k, tabindex: 0, role: "button", "aria-label": n.t}, gN);
+  el("rect", {x: n.x, y: n.y, width: W, height: H, rx: 10, fill: fondo, stroke: borde_}, g);
+  const t1 = el("text", {x: n.x + W / 2, y: n.y + 27, "text-anchor": "middle", class: "tit", fill: borde_}, g); t1.textContent = n.t;
+  const t2 = el("text", {x: n.x + W / 2, y: n.y + 47, "text-anchor": "middle", class: "cls", fill: "#3a4552"}, g); t2.textContent = n.c;
+}
+let pieza = 0;
+function mostrarPieza(i) {
+  const [tipo, id] = ORDEN[i];
+  const sel = tipo === "n" ? `.nodo[data-n="${id}"]` : `.arista[data-a="${id}"]`;
+  $(sel, svgM).classList.remove("oculto");
+}
+function fichaNodo(k) {
+  const n = NODOS[k];
+  $$(".nodo,.arista", svgM).forEach(g => g.classList.toggle("sel", g.dataset.n === k));
+  $("#modelo-ficha").innerHTML = `<h4>${esc(n.t)}</h4><div class="clase">${esc(n.clase)}</div>
+    <ul>${n.attrs.map(a => `<li><code>${esc(a)}</code></li>`).join("")}</ul><b>¿Por qué existe?</b> ${esc(n.por)}`;
+}
+function fichaArista(i) {
+  const [a, b, p, por] = ARISTAS[i];
+  $$(".nodo,.arista", svgM).forEach(g => g.classList.toggle("sel", g.dataset.a === String(i)));
+  $("#modelo-ficha").innerHTML = `<h4>Flecha: <code>${esc(p)}</code></h4><div class="clase">${esc(NODOS[a].t)} → ${esc(NODOS[b].t)}</div><p>${esc(por)}</p>
+    <b>Se convierte en la tripleta:</b><pre class="codigo">${URIS[a]}  ${esc(p)}  ${URIS[b]} .</pre>`;
+}
+svgM.addEventListener("click", e => {
+  const n = e.target.closest(".nodo"); if (n) return fichaNodo(n.dataset.n);
+  const a = e.target.closest(".arista"); if (a) return fichaArista(+a.dataset.a);
+});
+svgM.addEventListener("keydown", e => {
+  if (e.key !== "Enter" && e.key !== " ") return;
+  const n = e.target.closest(".nodo"); if (n) { e.preventDefault(); fichaNodo(n.dataset.n); }
+  const a = e.target.closest(".arista"); if (a) { e.preventDefault(); fichaArista(+a.dataset.a); }
+});
+$("#modelo-sig").onclick = () => {
+  if (pieza >= ORDEN.length) return;
+  mostrarPieza(pieza);
+  $("#modelo-narra").textContent = `Pieza ${pieza + 1} de ${ORDEN.length}: ${ORDEN[pieza][2]}`;
+  pieza++;
+  if (pieza === ORDEN.length) $("#modelo-sig").disabled = true;
+};
+$("#modelo-todo").onclick = () => { while (pieza < ORDEN.length) mostrarPieza(pieza++); $("#modelo-sig").disabled = true; $("#modelo-narra").textContent = "Modelo completo. Tocá cualquier caja o flecha para ver su explicación."; };
+$("#modelo-cero").onclick = () => { pieza = 0; $$(".nodo,.arista", svgM).forEach(g => { g.classList.add("oculto"); g.classList.remove("sel"); }); $("#modelo-sig").disabled = false; $("#modelo-narra").textContent = "Lienzo vacío. La primera pieza es la estación."; $("#modelo-ficha").textContent = "Tocá una caja o una flecha."; };
+
+/* ---------- Paso 4: URI ---------- */
+const PARTES = [
+  ["http://example.org", "#e6eef8", "El dominio. example.org es un dominio reservado para ejemplos: por eso la URI no abre una página, es solo un identificador."],
+  ["/bcn-kg/data/", "#efeaf7", "El espacio de nombres del proyecto. Todas las cosas de las tres fuentes comparten este mismo comienzo. Se abrevia como data:."],
+  ["estacion_", "#e7f3e9", "El tipo de cosa, para que se lea fácil: estacion_, barrio_, distrito_, celda_…"],
+  ["00028670e3d01438515caba403ffd680", "#fbf0dc", "El identificador único que viene de la fuente (el id de CityBikes). Garantiza que no se repita."]
+];
+$("#uri-partes").innerHTML = PARTES.map((p, i) => `<button data-i="${i}" style="background:${p[1]}">${esc(p[0])}</button>`).join("");
+$("#uri-partes").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; const p = PARTES[b.dataset.i]; $("#uri-explica").innerHTML = `<code>${esc(p[0])}</code>: ${esc(p[2])}<br>Con el prefijo queda corto: <code>data:${EST}</code>`; });
+const FAB = {
+  estacion: ["00028670e3d01438515caba403ffd680", "El id de CityBikes. Las dos «PL JOANIC» tienen id distintos, así que no chocan."],
+  barrio: ["31", "El código de barrio de Open Data BCN. 31 = la Vila de Gràcia."],
+  distrito: ["06", "El código de distrito de Open Data BCN. 06 = Gràcia."],
+  estado: ["00028670e3d01438515caba403ffd680_20261112T163024", "Id de la estación más la fecha y hora de la captura: cada captura es una observación distinta."]
+};
+function limpiarId(s) { return s.normalize("NFD").replace(/[̀-ͯ]/g, "").trim().replace(/[^A-Za-z0-9._-]+/g, "_"); }
+function fabricar() {
+  const tipo = $("#fab-tipo").value, id = limpiarId($("#fab-id").value || "");
+  $("#fab-salida").textContent = `data:${tipo}_${id}`;
+  $("#fab-nota").textContent = id ? `URI completa: http://example.org/bcn-kg/data/${tipo}_${id}` : "Escribí un identificador.";
+}
+$("#fab-tipo").onchange = () => { const f = FAB[$("#fab-tipo").value]; $("#fab-id").value = f[0]; fabricar(); $("#fab-nota").textContent += " · " + f[1]; };
+$("#fab-id").oninput = fabricar;
+fabricar();
+function celda() {
+  const lat = parseFloat($("#cel-lat").value.replace(",", ".")), lon = parseFloat($("#cel-lon").value.replace(",", "."));
+  if (isNaN(lat) || isNaN(lon)) { $("#cel-salida").textContent = "Escribí dos números"; $("#cel-cuentas").textContent = ""; return; }
+  const c = v => (Math.floor(v * 10) / 10 + 0.05);
+  const la = c(lat).toFixed(2), lo = c(lon).toFixed(2);
+  $("#cel-salida").textContent = `data:celda_${la}_${lo}`;
+  $("#cel-cuentas").innerHTML = `latitud ${lat} → el cuadrado empieza en ${(Math.floor(lat * 10) / 10).toFixed(1)} → centro <b>${la}</b><br>longitud ${lon} → el cuadrado empieza en ${(Math.floor(lon * 10) / 10).toFixed(1)} → centro <b>${lo}</b>`;
+}
+$$("[data-punto]").forEach(b => b.onclick = () => { const [a, o] = b.dataset.punto.split(","); $("#cel-lat").value = a; $("#cel-lon").value = o; celda(); });
+$("#cel-lat").oninput = celda; $("#cel-lon").oninput = celda;
+celda();
+
+/* ---------- Paso 5: tripletas ---------- */
+const S_EST = "data:estacion_00028670…", S_BAR = "data:barrio_31", S_ESTADO = "data:estado_00028670…_20261112T163024", S_MED = "data:obs_celda_41.45_2.15_20261112T170000_NO2";
+const FICHAS = {
+  "Sujetos": [S_EST, S_BAR, S_ESTADO, S_MED],
+  "Predicados": ["rdf:type", "schema:name", "schema:containedInPlace", "vocab:bicicletasDisponibles", "schema:observationAbout", "schema:value"],
+  "Objetos": ["vocab:EstacionBicicleta", "\"PL JOANIC - C / BRUNIQUER, 59\"", "data:barrio_31", "data:distrito_06", "\"1\"^^xsd:nonNegativeInteger", "data:celda_41.45_2.15", "\"20.5\"^^xsd:decimal", "\"la Vila de Gràcia\""]
+};
+const FRASES = [
+  ["PL JOANIC es una estación de bicicletas.", [S_EST, "rdf:type", "vocab:EstacionBicicleta"], "Sale de la CAJA: «es un/una» siempre es rdf:type."],
+  ["PL JOANIC se llama «PL JOANIC - C / BRUNIQUER, 59».", [S_EST, "schema:name", "\"PL JOANIC - C / BRUNIQUER, 59\""], "Sale de un ATRIBUTO dentro de la caja: el objeto es un texto, va entre comillas."],
+  ["PL JOANIC está en el barrio la Vila de Gràcia.", [S_EST, "schema:containedInPlace", "data:barrio_31"], "Sale de una FLECHA: el objeto es otra cosa, así que va con data: y no con comillas."],
+  ["La Vila de Gràcia está en el distrito Gràcia.", [S_BAR, "schema:containedInPlace", "data:distrito_06"], "Otra FLECHA. El barrio, que antes era objeto, ahora es sujeto: por eso tenía que ser data: y no un texto."],
+  ["El estado de las 17:30 tiene 1 bici disponible.", [S_ESTADO, "vocab:bicicletasDisponibles", "\"1\"^^xsd:nonNegativeInteger"], "ATRIBUTO del Estado. ^^xsd:nonNegativeInteger dice que es un número entero no negativo."],
+  ["La medición de NO₂ de las 17:00 es sobre la celda 41.45, 2.15.", [S_MED, "schema:observationAbout", "data:celda_41.45_2.15"], "FLECHA de la medición a la celda. Es la mitad del puente que viene de Copernicus."],
+  ["PL JOANIC está en la celda 41.45, 2.15.", [S_EST, "schema:containedInPlace", "data:celda_41.45_2.15"], "FLECHA de la estación a la misma celda: la otra mitad del puente. Las dos frases terminan en la misma URI."]
+];
+let fi = 0, huecos = [null, null, null], armadas = leer("armadas", []);
+function pintarFrase() {
+  const f = FRASES[fi];
+  $("#tri-num").textContent = `Frase ${fi + 1} de ${FRASES.length}`;
+  $("#tri-frase").textContent = f[0];
+  huecos = [null, null, null];
+  $$(".hueco").forEach(h => { h.classList.remove("lleno"); $("span", h).textContent = ""; });
+  $("#tri-res").textContent = ""; $("#tri-res").className = "resultado";
+  $("#tri-sig").disabled = true;
+  $("#tri-fichas").innerHTML = Object.entries(FICHAS).map(([g, xs]) => `<div><b>${g}</b>${xs.map(x => `<button class="ficha-btn" data-v="${esc(x)}">${esc(x)}</button>`).join("")}</div>`).join("");
+}
+function pintarArmadas() { $("#tri-hechas").textContent = armadas.length ? armadas.join("\n") : "# todavía ninguna"; }
+$("#tri-fichas").addEventListener("click", e => {
+  const b = e.target.closest(".ficha-btn"); if (!b) return;
+  const i = huecos.indexOf(null); if (i < 0) return;
+  huecos[i] = b.dataset.v;
+  const h = $(`.hueco[data-h="${i}"]`); h.classList.add("lleno"); $("span", h).textContent = b.dataset.v;
+});
+$$(".hueco").forEach(h => h.onclick = () => { const i = +h.dataset.h; huecos[i] = null; h.classList.remove("lleno"); $("span", h).textContent = ""; });
+$("#tri-comprobar").onclick = () => {
+  const f = FRASES[fi], r = $("#tri-res");
+  if (huecos.includes(null)) { r.className = "resultado err"; r.textContent = "Faltan huecos por completar."; return; }
+  const malos = [0, 1, 2].filter(i => huecos[i] !== f[1][i]);
+  if (!malos.length) {
+    r.className = "resultado ok"; r.textContent = "¡Bien! " + f[2];
+    const linea = `${f[1][0]}  ${f[1][1]}  ${f[1][2]} .`;
+    if (!armadas.includes(linea)) { armadas.push(linea); guardar("armadas", armadas); pintarArmadas(); }
+    $("#tri-sig").disabled = fi === FRASES.length - 1;
+    if (fi === FRASES.length - 1) r.textContent += " Terminaste las 7 frases.";
+  } else {
+    const nom = ["el sujeto", "el predicado", "el objeto"];
+    r.className = "resultado err"; r.textContent = `Revisá ${malos.map(i => nom[i]).join(" y ")}.`;
+  }
+};
+$("#tri-pista").onclick = () => { const f = FRASES[fi]; $("#tri-res").className = "resultado"; $("#tri-res").textContent = "Pista: " + f[2]; };
+$("#tri-sig").onclick = () => { if (fi < FRASES.length - 1) { fi++; pintarFrase(); } };
+pintarFrase(); pintarArmadas();
+
+/* ---------- Paso 6: TTL ---------- */
+const TTL = [
+  ["cab", "@prefix data:    <http://example.org/bcn-kg/data/> .", "Los prefijos: abreviaturas de URIs largas. data: son nuestras cosas; vocab: nuestras palabras; schema:, geo:, sosa:, dcterms: son vocabularios estándar."],
+  ["cab", "@prefix vocab:   <http://example.org/bcn-kg/vocab#> .", null],
+  ["cab", "@prefix schema:  <https://schema.org/> .", null],
+  ["cab", "@prefix geo:     <http://www.w3.org/2003/01/geo/wgs84_pos#> .", null],
+  ["cab", "", null],
+  ["cab", "# ---- bicing.ttl (CityBikes) ----", "Primera fuente: CityBikes."],
+  ["cab", "data:estacion_00028670e3d01438515caba403ffd680", "El SUJETO de las líneas que siguen: la estación PL JOANIC."],
+  ["caja", "    a vocab:EstacionBicicleta ;", "CAJA Estación. «a» es la forma corta de rdf:type: «es una estación»."],
+  ["valor", "    schema:name \"PL JOANIC - C / BRUNIQUER, 59\" ;", "VALOR dentro de la caja: el nombre, entre comillas."],
+  ["valor", "    geo:lat 41.4055198 ;", "VALOR: la latitud."],
+  ["valor", "    geo:long 2.1622548 ;", "VALOR: la longitud."],
+  ["valor", "    vocab:distanciaACeldaModeloKm 5.0504 ;", "VALOR: a cuántos km está del centro de su celda CAMS. Dice qué tan representativo es el dato de aire."],
+  ["flecha", "    dcterms:isPartOf data:red_bicing ;", "FLECHA a la red Bicing."],
+  ["flecha", "    schema:containedInPlace data:barrio_31 ;", "FLECHA al barrio (la escalera de lugares)."],
+  ["flecha", "    schema:containedInPlace data:celda_41.45_2.15 .", "FLECHA a la celda: la mitad del puente. El punto final cierra a la estación."],
+  ["cab", "", null],
+  ["cab", "data:estado_00028670e3d01438515caba403ffd680_20261112T163024", "Nuevo SUJETO: el estado de la estación en la captura del 12/11 a las 16:30 UTC (17:30 en Barcelona)."],
+  ["caja", "    a schema:Observation ;", "CAJA Estado: es una observación."],
+  ["flecha", "    schema:observationAbout data:estacion_00028670e3d01438515caba403ffd680 ;", "FLECHA: el estado es sobre la estación."],
+  ["valor", "    schema:observationDate \"2026-11-12T16:30:24+00:00\"^^xsd:dateTime ;", "VALOR: la fecha. ^^xsd:dateTime dice que es una fecha y hora."],
+  ["valor", "    vocab:bicicletasDisponibles \"1\"^^xsd:nonNegativeInteger ;", "VALOR: 1 bici."],
+  ["valor", "    vocab:anclajesLibres \"5\"^^xsd:nonNegativeInteger .", "VALOR: 5 anclajes libres."],
+  ["cab", "", null],
+  ["cab", "# ---- barrios.ttl (Open Data BCN) ----", "Segunda fuente: el Ayuntamiento."],
+  ["caja", "data:barrio_31 a vocab:Barrio ;", "CAJA Barrio. El sujeto y el tipo en la misma línea."],
+  ["valor", "    schema:name \"la Vila de Gràcia\" ;", "VALOR: el nombre del barrio."],
+  ["flecha", "    schema:containedInPlace data:distrito_06 .", "FLECHA: el barrio está en el distrito."],
+  ["caja", "data:distrito_06 a vocab:Distrito ;", "CAJA Distrito."],
+  ["valor", "    schema:name \"Gràcia\" ;", "VALOR: el nombre del distrito."],
+  ["flecha", "    schema:containedInPlace data:Barcelona .", "FLECHA: el distrito está en Barcelona."],
+  ["cab", "", null],
+  ["cab", "# ---- calidad_aire.ttl (Copernicus CAMS) ----", "Tercera fuente: Copernicus."],
+  ["caja", "data:celda_41.45_2.15 a vocab:CeldaModelo ;", "CAJA Celda. ¡Es la MISMA URI que usó bicing.ttl! Por eso se unen."],
+  ["valor", "    geo:lat 41.45 ;", "VALOR: latitud del centro del cuadrado."],
+  ["valor", "    geo:long 2.15 .", "VALOR: longitud del centro del cuadrado."],
+  ["cab", "data:obs_celda_41.45_2.15_20261112T170000_NO2", "Nuevo SUJETO: la medición de NO₂ de las 17:00 UTC en esa celda."],
+  ["caja", "    a schema:Observation ;", "CAJA Medición: también es una observación."],
+  ["flecha", "    schema:observationAbout data:celda_41.45_2.15 ;", "FLECHA a la celda: la otra mitad del puente."],
+  ["flecha", "    sosa:observedProperty data:contaminante_NO2 ;", "FLECHA al contaminante NO₂."],
+  ["valor", "    schema:value 20.5 .", "VALOR: 20,5 µg/m³."]
+];
+$("#ttl").innerHTML = TTL.map(([k, l], i) => `<div class="${k}" data-i="${i}">${esc(l) || " "}</div>`).join("");
+$("#ttl").addEventListener("click", e => {
+  const d = e.target.closest("div[data-i]"); if (!d) return;
+  const [k, l, x] = TTL[d.dataset.i];
+  const nombre = {caja: "Sale de una CAJA del modelo", valor: "Sale de un ATRIBUTO (valor dentro de la caja)", flecha: "Sale de una FLECHA del modelo", cab: "Encabezado o sujeto"}[k];
+  $("#ttl-explica").innerHTML = `<b>${nombre}.</b> ${esc(x || "Línea de prefijos: define una abreviatura.")}`;
+});
+$("#ttl-filtros").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  $$("#ttl-filtros button").forEach(x => x.setAttribute("aria-pressed", x === b));
+  $("#ttl").className = "ttl" + (b.dataset.f ? " solo-" + b.dataset.f : "");
+});
+
+/* ---------- Paso 7: puente ---------- */
+const svgP = $("#svg-puente");
+el("defs", {}, svgP).innerHTML = '<marker id="punta2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#46525f"/></marker>';
+const marcos = el("g", {class: "marco-arch"}, svgP);
+el("rect", {x: 10, y: 20, width: 420, height: 290, rx: 12, fill: "#f6f9fd", stroke: "#b9cbe2", "stroke-dasharray": "6 4"}, marcos);
+el("rect", {x: 470, y: 20, width: 420, height: 290, rx: 12, fill: "#f4faf5", stroke: "#b5d6bb", "stroke-dasharray": "6 4"}, marcos);
+const m1 = el("text", {x: 26, y: 46, "font-size": 15, "font-weight": 700, fill: "#2d5f9a"}, marcos); m1.textContent = "bicing.ttl";
+const m2 = el("text", {x: 486, y: 46, "font-size": 15, "font-weight": 700, fill: "#2e7d3a"}, marcos); m2.textContent = "calidad_aire.ttl";
+const gL = el("g", {}, svgP);
+const PN = {
+  est: ["PL JOANIC", "data:estacion_00028670…", "bici"],
+  celA: ["Celda CAMS", "data:celda_41.45_2.15", "puente"],
+  med: ["NO₂ = 20,5", "data:obs_…_NO2", "aire"],
+  celB: ["Celda CAMS", "data:celda_41.45_2.15", "puente"]
+};
+const pg = {};
+for (const [k, [t, u, c]] of Object.entries(PN)) {
+  const g = el("g", {class: "pnodo"}, svgP);
+  el("rect", {x: 0, y: 0, width: 190, height: 62, rx: 10, fill: COL[c][1], stroke: COL[c][0], "stroke-width": 2}, g);
+  const a = el("text", {x: 95, y: 26, "text-anchor": "middle", "font-size": 16, "font-weight": 700, fill: COL[c][0]}, g); a.textContent = t;
+  const b = el("text", {x: 95, y: 46, "text-anchor": "middle", "font-size": 12.5, "font-family": "var(--mono)", fill: "#3a4552"}, g); b.textContent = u;
+  pg[k] = g;
+}
+const ESTADOS = {
+  sep: {pos: {est: [30, 140], celA: [230, 140], med: [490, 140], celB: [690, 140]}, lineas: [["est", "celA", "containedInPlace"], ["med", "celB", "observationAbout"]], marcos: 1, res: "Resultado: — (los archivos todavía no están cargados)"},
+  carg: {pos: {est: [30, 140], celA: [355, 140], med: [680, 140], celB: [355, 140]}, lineas: [["est", "celA", "containedInPlace"], ["med", "celA", "observationAbout"]], marcos: 0, res: "Resultado: 1 fila → PL JOANIC · 1 bici · celda_41.45_2.15 · NO₂ 20,5 µg/m³"},
+  roto: {pos: {est: [30, 70], celA: [355, 70], med: [680, 220], celB: [355, 220]}, lineas: [["est", "celA", "containedInPlace"], ["med", "celB", "observationAbout"]], marcos: 0, res: "Resultado: 0 filas. Con un solo carácter distinto hay dos nodos y la consulta no encuentra ninguna estación conectada con el aire."}
+};
+let estP = null;
+function lineaEntre(a, b, posA, posB) {
+  const A = {x: posA[0], y: posA[1]}, B = {x: posB[0], y: posB[1]};
+  const ax = A.x + 95, ay = A.y + 31, bx = B.x + 95, by = B.y + 31;
+  const dx = bx - ax, dy = by - ay;
+  const t = Math.min(dx ? 95 / Math.abs(dx) : Infinity, dy ? 31 / Math.abs(dy) : Infinity);
+  return [ax + dx * t, ay + dy * t, bx - dx * t, by - dy * t];
+}
+function puente(nombre) {
+  estP = nombre; const E = ESTADOS[nombre];
+  gL.innerHTML = "";
+  for (const k in pg) pg[k].setAttribute("style", `transform:translate(${E.pos[k][0]}px,${E.pos[k][1]}px)`);
+  marcos.style.opacity = E.marcos;
+  $("text:last-child", pg.celB).textContent = nombre === "roto" ? "data:celda_41.45_2.150" : "data:celda_41.45_2.15";
+  pg.celB.style.opacity = nombre === "carg" ? 0 : 1;
+  setTimeout(() => {
+    if (estP !== nombre) return;
+    E.lineas.forEach(([a, b, p]) => {
+      const [x1, y1, x2, y2] = lineaEntre(a, b, E.pos[a], E.pos[b]);
+      el("line", {x1, y1, x2, y2, stroke: "#46525f", "stroke-width": 2, "marker-end": "url(#punta2)", class: "plinea"}, gL);
+      const t = el("text", {x: (x1 + x2) / 2, y: (y1 + y2) / 2 - 8, "text-anchor": "middle", "font-size": 12.5, "font-family": "var(--mono)", fill: "#2a3540"}, gL); t.textContent = p;
+    });
+    if (nombre === "carg") { const r = el("rect", {x: E.pos.celA[0] - 6, y: E.pos.celA[1] - 6, width: 202, height: 74, rx: 14, fill: "none", stroke: "#a86d12", "stroke-width": 3}, gL); r.innerHTML = '<animate attributeName="opacity" values="1;.2;1" dur="1.6s" repeatCount="3"/>'; }
+  }, 820);
+  $("#pu-res").textContent = E.res;
+  [["sep", "#pu-sep"], ["carg", "#pu-cargar"], ["roto", "#pu-romper"]].forEach(([n, s]) => $(s).classList.toggle("primario", n === nombre));
+}
+$("#pu-sep").onclick = () => puente("sep");
+$("#pu-cargar").onclick = () => puente("carg");
+$("#pu-romper").onclick = () => puente("roto");
+puente("sep");
+
+/* ---------- Paso 8: GraphDB ---------- */
+const PANTALLAS = [
+  ["Repositorios", "Setup ▸ Repositories", false, "/repository", "La lista de bases de datos. Tiene que existir bcn-kg. Arriba a la derecha de cualquier pantalla hay un selector: si no dice bcn-kg, elegilo ahí. Es el error más común: sin repositorio elegido, nada funciona.", "Primero de todo, antes de la demo."],
+  ["Import", "Import", false, "/import", "Donde se suben los archivos TTL. Nosotros ya los cargamos con un script (cargar_graphdb.py), todos en un solo grafo con nombre: graph/bcn-kg.", "Solo si te preguntan cómo se cargaron los datos."],
+  ["Graphs overview", "Explore ▸ Graphs overview", true, "/graphs", "Muestra los grafos con nombre y cuántas tripletas tiene cada uno. Se ve uno solo: http://example.org/bcn-kg/graph/bcn-kg con 13 874 tripletas.", "Para demostrar que todo está junto en un solo grafo, como pidió la profe."],
+  ["Class hierarchy", "Explore ▸ Class hierarchy", true, "/hierarchy", "Dibuja las clases como burbujas: EstacionBicicleta, Barrio, Distrito, CeldaModelo, Observation… El tamaño indica cuántas instancias hay.", "Para mostrar las cajas del modelo dentro de GraphDB."],
+  ["Visual graph", "Explore ▸ Visual graph", true, "/graphs-visualizations?uri=" + encodeURIComponent("http://example.org/bcn-kg/data/celda_41.45_2.15"), "Escribís una URI y dibuja el nodo con sus vecinos. Con celda_41.45_2.15 se ven las estaciones de un lado y las mediciones de aire del otro. Doble clic en un nodo lo expande.", "El momento visual de la demo: el puente."],
+  ["SPARQL", "SPARQL", false, "/sparql", "Un editor donde se escribe una consulta y se aprieta Run. Abajo aparece una tabla con los resultados. Es lo mismo que podés practicar más abajo en esta página.", "Para responder las preguntas de competencia (PC11, PC14…)."]
+];
+PANTALLAS.forEach((p, i) => {
+  const b = document.createElement("button");
+  b.textContent = p[0]; b.dataset.i = i; if (p[2]) b.className = "sub";
+  b.setAttribute("aria-pressed", "false");
+  $("#wb-menu").appendChild(b);
+  if (i === 1) { const x = document.createElement("div"); x.style.cssText = "font-size:13px;color:#566271;padding:8px 10px 2px"; x.textContent = "Explore"; $("#wb-menu").appendChild(x); }
+});
+function pantalla(i) {
+  const p = PANTALLAS[i];
+  $$("#wb-menu button").forEach(b => b.setAttribute("aria-pressed", b.dataset.i === String(i)));
+  $("#wb-panel").innerHTML = `<h4>${esc(p[1])}</h4><p>${esc(p[4])}</p><p><b>Cuándo usarla en la demo:</b> ${esc(p[5])}</p><a class="btn chico" style="text-decoration:none" target="_blank" rel="noopener" href="${GDB}${p[3]}">Abrir en GraphDB</a>`;
+}
+$("#wb-menu").addEventListener("click", e => { const b = e.target.closest("button"); if (b) pantalla(+b.dataset.i); });
+pantalla(0);
+
+const PRE = `PREFIX schema: <https://schema.org/>
+PREFIX vocab:  <http://example.org/bcn-kg/vocab#>
+PREFIX data:   <http://example.org/bcn-kg/data/>
+PREFIX sosa:   <http://www.w3.org/ns/sosa/>
+PREFIX xsd:    <http://www.w3.org/2001/XMLSchema#>
+`;
+const CONSULTAS = [
+  {n: "¿Cuántas tripletas hay?", q: `SELECT (COUNT(*) AS ?tripletas) WHERE {
+  GRAPH ?g { ?s ?p ?o }
+}`, leer: ["GRAPH ?g { ?s ?p ?o }: cualquier sujeto, cualquier predicado, cualquier objeto, dentro de cualquier grafo.", "COUNT(*) las cuenta. Deben ser 13 874."],
+   cache: {v: ["tripletas"], r: [["13874"]]}},
+  {n: "¿Cuántas cosas hay de cada clase?", q: `SELECT ?clase (COUNT(?s) AS ?cuantos) WHERE {
+  GRAPH ?g { ?s a ?clase }
+} GROUP BY ?clase ORDER BY DESC(?cuantos)`, leer: ["?s a ?clase: «?s es un ?clase» (a = rdf:type).", "GROUP BY agrupa por clase y COUNT cuenta. Son las cajas del modelo: 542 estaciones, 73 barrios, 10 distritos, 4 celdas."],
+   cache: {v: ["clase", "cuantos"], r: [["schema:Observation", "974"], ["vocab:EstacionBicicleta", "542"], ["vocab:Barrio", "73"], ["vocab:Distrito", "10"], ["vocab:CeldaModelo", "4"], ["vocab:Contaminante", "3"], ["schema:Organization", "3"], ["vocab:RedBicicletas", "1"], ["schema:City", "1"]]}},
+  {n: "Todo lo que sabemos de PL JOANIC", q: `SELECT ?predicado ?objeto WHERE {
+  GRAPH ?g { data:${EST} ?predicado ?objeto }
+}`, leer: ["El sujeto está fijo (la estación) y el predicado y el objeto son huecos.", "Es como pedir «todas las frases que empiezan con PL JOANIC». Son las líneas de su bloque en bicing.ttl."],
+   cache: {v: ["predicado", "objeto"], r: [["rdf:type", "vocab:EstacionBicicleta"], ["schema:name", "PL JOANIC - C / BRUNIQUER, 59"], ["geo:lat", "41.4055198"], ["geo:long", "2.1622548"], ["vocab:distanciaACeldaModeloKm", "5.0504"], ["dcterms:isPartOf", "data:red_bicing"], ["schema:containedInPlace", "data:barrio_31"], ["schema:containedInPlace", "data:celda_41.45_2.15"], ["schema:identifier", "106"]]}},
+  {n: "Subir la escalera: estación → barrio → distrito", q: `SELECT ?estacion ?barrio ?distrito WHERE {
+  data:${EST} schema:name ?estacion ;
+      schema:containedInPlace ?b .
+  ?b a vocab:Barrio ; schema:name ?barrio ;
+     schema:containedInPlace ?d .
+  ?d schema:name ?distrito .
+}`, leer: ["De la estación salta al barrio (?b) con containedInPlace.", "?b a vocab:Barrio filtra: de los dos lugares de la estación (barrio y celda), quedate con el barrio.", "Del barrio salta al distrito (?d) con el mismo predicado."],
+   cache: {v: ["estacion", "barrio", "distrito"], r: [["PL JOANIC - C / BRUNIQUER, 59", "la Vila de Gràcia", "Gràcia"]]}},
+  {n: "El puente: bicis + aire de PL JOANIC", q: `SELECT ?estacion ?bicis ?celda ?no2 WHERE {
+  data:${EST} schema:name ?estacion ;
+      schema:containedInPlace ?c .
+  ?c a vocab:CeldaModelo .
+  ?estado schema:observationAbout data:${EST} ;
+      vocab:bicicletasDisponibles ?bicis .
+  ?medicion schema:observationAbout ?c ;
+      sosa:observedProperty data:contaminante_NO2 ;
+      schema:observationDate "2026-11-12T17:00:00+00:00"^^xsd:dateTime ;
+      schema:value ?no2 .
+  BIND(STRAFTER(STR(?c), STR(data:)) AS ?celda)
+}`, leer: ["La variable ?c aparece dos veces: en la frase de la estación (bicing.ttl) y en la de la medición (calidad_aire.ttl). Eso es el puente.", "?estado trae las bicis; ?medicion trae el NO₂ de las 17:00 UTC.", "BIND solo recorta la URI para que se lea celda_41.45_2.15."],
+   cache: {v: ["estacion", "bicis", "celda", "no2"], r: [["PL JOANIC - C / BRUNIQUER, 59", "1", "celda_41.45_2.15", "20.5"]]}},
+  {n: "Las 3 fuentes enlazadas (consulta 05)", q: `SELECT (COUNT(DISTINCT ?estacion) AS ?estaciones)
+       (COUNT(DISTINCT ?enBarrio) AS ?en_barrio)
+       (COUNT(DISTINCT ?enCelda) AS ?en_celda)
+       (COUNT(DISTINCT ?conAire) AS ?con_datos_aire)
+WHERE {
+  ?estacion a vocab:EstacionBicicleta .
+  OPTIONAL { ?estacion schema:containedInPlace ?barrio . ?barrio a vocab:Barrio . }
+  OPTIONAL { ?estacion schema:containedInPlace ?celda . ?celda a vocab:CeldaModelo . }
+  BIND(IF(BOUND(?barrio), ?estacion, ?nada) AS ?enBarrio)
+  BIND(IF(BOUND(?celda), ?estacion, ?nada) AS ?enCelda)
+  BIND(IF(BOUND(?celda) && EXISTS { ?obs schema:observationAbout ?celda }, ?estacion, ?nada) AS ?conAire)
+}`, leer: ["Cuenta cuántas estaciones llegan a un barrio, a una celda, y a una celda que tiene mediciones de aire.", "542 / 542 / 542 / 500: las URIs coinciden. Las 42 restantes están en la celda 41.45, 2.25, donde no se consultó ningún punto de aire.", "Es la respuesta a «¿cómo sabés que las URIs se generan igual?»."],
+   cache: {v: ["estaciones", "en_barrio", "en_celda", "con_datos_aire"], r: [["542", "542", "542", "500"]]}},
+  {n: "PC11: 5 o más bicis y NO₂ ≤ 25", q: `SELECT ?nombre ?bicicletas ?celda ?no2 WHERE {
+  ?estado schema:observationAbout ?e ; vocab:bicicletasDisponibles ?bicicletas .
+  FILTER(?bicicletas >= 5)
+  ?e schema:name ?nombre ; schema:containedInPlace ?c .
+  ?o schema:observationAbout ?c ; sosa:observedProperty data:contaminante_NO2 ;
+     schema:observationDate "2026-11-12T17:00:00+00:00"^^xsd:dateTime ; schema:value ?no2 .
+  FILTER(?no2 <= 25)
+  BIND(STRAFTER(STR(?c), STR(data:)) AS ?celda)
+} ORDER BY DESC(?bicicletas) ?nombre`, leer: ["Primera mitad: estados con 5 bicis o más (FILTER).", "Segunda mitad: la medición de NO₂ de las 17:00 en la celda de esa estación, con valor ≤ 25 (guía de la OMS).", "Une Bicing y Copernicus por ?c. Resultado: 183 estaciones."],
+   cache: {v: ["nombre", "bicicletas", "celda", "no2"], r: [["AV. LITORAL, 172", "41", "celda_41.35_2.25", "14.3"], ["RAMBLA DE GUIPÚSCOA, 43/FLUVIA", "37", "celda_41.45_2.15", "20.5"], ["LA RAMBLA, 1", "29", "celda_41.35_2.15", "17.2"], ["…", "…", "…", "(183 filas en total)"]]}},
+  {n: "PC14: la celda con más NO₂", q: `SELECT ?celda ?no2 (COUNT(?e) AS ?estaciones) WHERE {
+  {
+    SELECT ?c ?no2 WHERE {
+      ?o schema:observationAbout ?c ; sosa:observedProperty data:contaminante_NO2 ;
+         schema:observationDate "2026-11-12T17:00:00+00:00"^^xsd:dateTime ; schema:value ?no2 .
+    } ORDER BY DESC(?no2) LIMIT 1
+  }
+  ?e schema:containedInPlace ?c .
+  BIND(STRAFTER(STR(?c), STR(data:)) AS ?celda)
+} GROUP BY ?celda ?no2`, leer: ["La subconsulta de adentro busca la celda con el NO₂ más alto a las 17:00 (ORDER BY DESC + LIMIT 1).", "La de afuera cuenta cuántas estaciones están en esa celda.", "Resultado: celda_41.45_2.15, 20,5 µg/m³, 193 estaciones."],
+   cache: {v: ["celda", "no2", "estaciones"], r: [["celda_41.45_2.15", "20.5", "193"]]}}
+];
+const PREF = [["https://schema.org/", "schema:"], ["http://example.org/bcn-kg/vocab#", "vocab:"], ["http://example.org/bcn-kg/data/", "data:"], ["http://www.w3.org/1999/02/22-rdf-syntax-ns#", "rdf:"], ["http://www.w3.org/2000/01/rdf-schema#", "rdfs:"], ["http://www.w3.org/2003/01/geo/wgs84_pos#", "geo:"], ["http://purl.org/dc/terms/", "dcterms:"], ["http://www.w3.org/ns/sosa/", "sosa:"], ["http://www.w3.org/2002/07/owl#", "owl:"], ["http://dbpedia.org/resource/", "dbpedia:"]];
+const corto = v => { for (const [l, p] of PREF) if (v.startsWith(l)) return p + v.slice(l.length); return v; };
+let cIdx = 0;
+$("#presets").innerHTML = CONSULTAS.map((c, i) => `<button data-i="${i}" aria-pressed="false">${esc(c.n)}</button>`).join("");
+function elegir(i) {
+  cIdx = i; const c = CONSULTAS[i];
+  $$("#presets button").forEach(b => b.setAttribute("aria-pressed", b.dataset.i === String(i)));
+  $("#sparql").value = PRE + c.q;
+  $("#como-leer").innerHTML = `<b>Cómo se lee:</b><ul>${c.leer.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`;
+  $("#res-info").textContent = ""; $("#res-tabla").innerHTML = "";
+  actualizarEnlace();
+}
+function actualizarEnlace() { $("#abrir-gdb").href = `${GDB}/sparql?query=${encodeURIComponent($("#sparql").value)}&execute=true`; }
+$("#sparql").addEventListener("input", actualizarEnlace);
+$("#presets").addEventListener("click", e => { const b = e.target.closest("button"); if (b) elegir(+b.dataset.i); });
+function tabla(vars, filas) {
+  $("#res-tabla").innerHTML = `<table><thead><tr>${vars.map(v => `<th>?${esc(v)}</th>`).join("")}</tr></thead><tbody>${filas.map(f => `<tr>${f.map(x => `<td class="mono">${esc(x)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+}
+async function ejecutar() {
+  const q = $("#sparql").value;
+  $("#res-info").textContent = "Ejecutando en GraphDB…"; $("#res-tabla").innerHTML = "";
+  try {
+    const r = await fetch(`${GDB}/repositories/${REPO}`, {method: "POST", headers: {"Content-Type": "application/x-www-form-urlencoded", "Accept": "application/sparql-results+json"}, body: "query=" + encodeURIComponent(q)});
+    if (!r.ok) { const t = await r.text(); throw {sparql: true, msg: t.slice(0, 400)}; }
+    const j = await r.json();
+    const vars = j.head.vars, filas = j.results.bindings.map(b => vars.map(v => b[v] ? corto(b[v].value) : ""));
+    $("#res-info").textContent = `GraphDB respondió: ${filas.length} fila${filas.length === 1 ? "" : "s"}.`;
+    tabla(vars, filas.slice(0, 300));
+    marcarGdb(true);
+  } catch (e) {
+    if (e && e.sparql) { $("#res-info").textContent = "GraphDB rechazó la consulta (revisá la sintaxis): " + e.msg; return; }
+    marcarGdb(false);
+    const c = CONSULTAS[cIdx];
+    $("#res-info").textContent = "GraphDB no responde, así que se muestra el resultado guardado de esta consulta. Para encenderlo: docker compose up -d.";
+    tabla(c.cache.v, c.cache.r);
+  }
+}
+$("#ejecutar").onclick = ejecutar;
+elegir(0);
+
+function marcarGdb(ok) {
+  const b = $("#estado-gdb"); b.classList.toggle("si", ok); b.classList.toggle("no", !ok);
+  $("span", b).textContent = ok ? "GraphDB conectado (bcn-kg)" : "GraphDB apagado: docker compose up -d";
+}
+async function probarGdb() {
+  $("span", $("#estado-gdb")).textContent = "Comprobando GraphDB…";
+  try {
+    const r = await fetch(`${GDB}/repositories/${REPO}?query=${encodeURIComponent("ASK { ?s ?p ?o }")}`, {headers: {Accept: "application/sparql-results+json"}});
+    marcarGdb(r.ok);
+  } catch (e) { marcarGdb(false); }
+}
+$("#estado-gdb").onclick = probarGdb;
+probarGdb();
+
+/* ---------- Paso 9: ensayo ---------- */
+const CARTAS = [
+  ["¿Qué es una tripleta?", "Una frase de tres partes: sujeto, predicado y objeto. Por ejemplo: la estación PL JOANIC · está en · el barrio la Vila de Gràcia. El grafo es el conjunto de todas esas frases."],
+  ["¿Cómo pasaron del modelo a las tripletas?", "Cada caja se volvió un rdf:type, cada atributo una tripleta con un valor entre comillas y cada flecha una tripleta cuyo objeto es otra URI. Primero se escribe el tipo y después las propiedades."],
+  ["¿Por qué el estado es una Observation y no está dentro de la estación?", "Porque las bicis cambian cada minuto. Si el número estuviera en la estación, cada captura borraría la anterior. Como observación con fecha, podemos guardar muchas capturas y la estación queda con lo que no cambia."],
+  ["¿Por qué la celda CAMS conecta el aire y las bicis?", "Porque es lo único que las dos fuentes tienen en común. Bicing sabe dónde está la estación y Copernicus da el aire por cuadrado. La estación dice «estoy en esta celda» y la medición dice «soy de esta celda»: las dos apuntan a la misma URI, que en el grafo es un solo nodo."],
+  ["¿Cómo saben que las dos fuentes generan exactamente la misma URI?", "Porque las dos usan la misma función, que calcula el nombre con el centro del cuadrado. Y lo verificamos en GraphDB con la consulta 05: las 542 estaciones llegan a una celda y 500 llegan a una celda con mediciones de aire."],
+  ["¿Por qué las 42 estaciones restantes no tienen aire?", "Están en la celda 41.45, 2.25. Al capturar, no pedimos ningún punto de aire dentro de ese cuadrado, así que no hay mediciones para él. Es una limitación conocida."],
+  ["¿Cuándo usan data: y cuándo comillas?", "data: cuando el objeto es una cosa sobre la que se dicen más frases (un barrio, una celda). Comillas cuando es un valor final: un nombre, un número o una fecha."],
+  ["¿Por qué no pusieron el NO₂ directo en la estación?", "Porque no se midió ahí: es el valor de todo el cuadrado de unos 11 km. Además se repetiría en cientos de estaciones. La propiedad distanciaACeldaModeloKm dice qué tan cerca está la estación del centro del cuadrado."],
+  ["¿Por qué un solo grafo?", "Para que todos los datos estén juntos y se puedan conectar en las consultas, como pidió la profesora. Los tres TTL se cargan en http://example.org/bcn-kg/graph/bcn-kg."],
+  ["¿Qué vocabularios reutilizaron?", "schema.org (Observation, containedInPlace, name), SOSA (observedProperty), DCTERMS (isPartOf, source), WGS84 geo (lat, long) y DBpedia con sameAs. Solo creamos vocab: para lo que no existía, como bicicletasDisponibles o CeldaModelo."],
+  ["¿Por qué PC12, PC13 y PC15 dan 0?", "Porque ese día el aire estuvo limpio: el NO₂ máximo fue 20,5, lejos de 40; el PM10 diario máximo fue 5,6, lejos de 50. Un resultado vacío también es una respuesta: el grafo confirma que no hubo estaciones en esa situación."],
+  ["¿Qué es GraphDB?", "Una base de datos de tripletas. Se cargan los TTL, se consulta con SPARQL y permite ver el grafo dibujado. La corremos con Docker en localhost:7200, en el repositorio bcn-kg."]
+];
+$("#cartas").innerHTML = CARTAS.map(([q, a]) => `<button class="carta" aria-expanded="false"><span class="q">${esc(q)}</span><span class="a">${esc(a)}</span><span class="ver">Tocá para ver la respuesta</span></button>`).join("");
+$("#cartas").addEventListener("click", e => { const c = e.target.closest(".carta"); if (c) c.setAttribute("aria-expanded", c.getAttribute("aria-expanded") !== "true"); });
+const DEMO = [
+  ["Encender GraphDB (docker compose up -d) y abrir localhost:7200.", GDB + "/"],
+  ["Elegir el repositorio bcn-kg arriba a la derecha.", GDB + "/repository"],
+  ["Graphs overview: mostrar que hay un solo grafo con 13 874 tripletas.", GDB + "/graphs"],
+  ["SPARQL: contar cosas por clase (542 estaciones, 73 barrios, 10 distritos, 4 celdas).", null],
+  ["SPARQL: consulta 05, las tres fuentes enlazadas (542 / 542 / 542 / 500).", null],
+  ["Visual graph: abrir celda_41.45_2.15 y mostrar el puente.", GDB + "/graphs-visualizations?uri=" + encodeURIComponent("http://example.org/bcn-kg/data/celda_41.45_2.15")],
+  ["SPARQL: PC11 (183 estaciones) y PC14 (celda_41.45_2.15, 193 estaciones).", null],
+  ["Cerrar con las limitaciones: una sola captura, celda de unos 11 km, 42 estaciones sin aire.", null]
+];
+function pintarCheck() {
+  const m = leer("check", []);
+  $("#checklist").innerHTML = DEMO.map(([t, u], i) => `<li><input type="checkbox" id="ck${i}" data-i="${i}" ${m.includes(i) ? "checked" : ""}><label for="ck${i}">${esc(t)} ${u ? `<a href="${u}" target="_blank" rel="noopener">abrir</a>` : ""}</label></li>`).join("");
+}
+$("#checklist").addEventListener("change", e => {
+  const i = +e.target.dataset.i; let m = leer("check", []);
+  m = e.target.checked ? [...new Set([...m, i])] : m.filter(x => x !== i); guardar("check", m);
+});
+$("#limpiar-check").onclick = () => { guardar("check", []); pintarCheck(); };
+pintarCheck();
+
+ir(Math.min(leer("paso", 0), pasos.length - 1));
+</script>
+</body>
+</html>

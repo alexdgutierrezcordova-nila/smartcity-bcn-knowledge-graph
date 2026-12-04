@@ -94,6 +94,28 @@ Nodos por clase: 974 `schema:Observation`, 542 `EstacionBicicleta`, 73 `Barrio`,
 
 ---
 
+## 🎤 Exposición y demo en otra computadora
+
+Con Docker y [uv](https://docs.astral.sh/uv/) instalados:
+
+```bash
+git clone https://github.com/alexdgutierrezcordova-nila/smartcity-bcn-knowledge-graph.git
+cd smartcity-bcn-knowledge-graph
+docker compose up -d                                        # GraphDB en http://localhost:7200 (tarda ~1 min en arrancar)
+uv run --no-project python E3_rdf/scripts/cargar_graphdb.py  # crea bcn-kg y carga las 13 874 tripletas
+```
+
+Después abrir en el navegador (doble clic en el archivo):
+
+| Archivo | Para qué |
+|---|---|
+| `E3_rdf/informe/exposicion.html` | Las diapositivas. Flechas ← → para avanzar; los botones «Ejecutar en GraphDB» abren cada pantalla. |
+| `E3_rdf/informe/guion_demo.html` | Guion de la demo: esquema, código que crea cada flecha y qué abrir, tocar y decir en GraphDB. |
+| `E3_rdf/informe/preguntas.html` | Preguntas probables con su respuesta, para estudiar. |
+| `E3_rdf/informe/practica.html` | Taller interactivo para practicar desde cero (consulta GraphDB en vivo). |
+
+En `localhost:7200`, comprobar arriba a la derecha que el repositorio elegido es **bcn-kg**.
+
 ## 🚀 Reproducción
 
 Desde la raíz del repositorio (requiere [uv](https://docs.astral.sh/uv/)):

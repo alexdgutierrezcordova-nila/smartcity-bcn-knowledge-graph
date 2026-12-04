@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Preguntas para estudiar · grafo Smart City Barcelona</title>
+<style>
+  /* VOICE: tarjetas de estudio, calmas y directas.
+     IDEA: un mazo de preguntas que se responden en voz alta antes de mirar.
+     PICTURE: la lista misma; cada pregunta se abre al tocarla.
+     COLOUR and TYPE: los colores de fuente del modelo marcan el tema de cada grupo.
+     LAYOUT: una columna, temas con su color, contador de repaso arriba. */
+  :root {
+    --tinta: #1c2430; --tinta-suave: #4a5563; --fondo: #fbfcfd; --linea: #d9dee5; --papel: #fff;
+    --bicing: #2d5f9a; --aire: #2e7d3a; --barrio: #7b3f98; --puente: #b8791f; --puente-f: #fcf0da; --puente-t: #8a5a10;
+    --sans: "Avenir Next", "Avenir", "Segoe UI", system-ui, sans-serif;
+    --cond: "Avenir Next Condensed", "Avenir Next", "Arial Narrow", sans-serif;
+    --mono: "SF Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; min-width: 0; }
+  body { margin: 0; background: var(--fondo); color: var(--tinta); font: 17px/1.6 var(--sans); }
+  main { max-width: 860px; margin: 0 auto; padding: 48px clamp(16px, 5vw, 40px) 100px; }
+  h1, h2 { font-family: var(--cond); line-height: 1.1; letter-spacing: -0.01em; }
+  h1 { font-size: clamp(36px, 5vw, 52px); margin: 0 0 10px; }
+  h2 { font-size: 28px; margin: 44px 0 10px; padding-left: 14px; border-left: 6px solid var(--c); }
+  p { margin: 0 0 12px; }
+  .entrada { font-size: 19px; color: var(--tinta-suave); max-width: 60ch; }
+  .barra { position: sticky; top: 0; z-index: 3; background: var(--fondo); display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+    padding: 12px 0; border-bottom: 1px solid var(--linea); margin-bottom: 8px; }
+  .barra button { font: 600 15px var(--sans); min-height: 44px; padding: 8px 14px; border-radius: 6px; border: 1px solid var(--bicing);
+    background: var(--papel); color: var(--bicing); cursor: pointer; }
+  .barra button:hover, .barra button:focus-visible { background: #e6eef8; }
+  .contador { margin-left: auto; font: 600 16px var(--cond); color: var(--tinta-suave); }
+  code { font-family: var(--mono); font-size: 14px; background: #eef1f5; padding: 1px 6px; border-radius: 4px; overflow-wrap: anywhere; }
+  details { background: var(--papel); border: 1px solid var(--linea); border-radius: 8px; margin: 10px 0; }
+  details[open] { border-color: var(--c); }
+  summary { list-style: none; cursor: pointer; padding: 14px 18px 14px 54px; font-weight: 600; display: block; position: relative; }
+  summary::-webkit-details-marker { display: none; }
+  summary::before { content: "+"; position: absolute; left: 18px; top: 15px; width: 24px; height: 24px; border-radius: 50%; background: #eef1f5; color: var(--tinta-suave);
+    display: grid; place-items: center; font-weight: 700; line-height: 1; }
+  details[open] summary::before { content: "−"; background: var(--c); color: #fff; }
+  summary:focus-visible { outline: 3px solid var(--bicing); outline-offset: 2px; border-radius: 8px; }
+  .resp { padding: 0 18px 14px 54px; }
+  .resp p:last-child { margin-bottom: 0; }
+  .sabida { margin: 2px 0 0; font-size: 14px; color: var(--tinta-suave); display: flex; gap: 8px; align-items: center; cursor: pointer; }
+  .sabida input { width: 18px; height: 18px; accent-color: var(--aire); }
+  details.ok summary { color: var(--tinta-suave); }
+  .t-modelo { --c: var(--bicing); } .t-puente { --c: var(--puente); } .t-territorio { --c: var(--barrio); }
+  .t-graphdb { --c: #3f4a59; } .t-resultados { --c: var(--aire); }
+  .clave { background: var(--puente-f); border-left: 4px solid var(--puente); border-radius: 0 8px 8px 0; padding: 12px 16px; margin: 20px 0; }
+  .clave b { color: var(--puente-t); }
+  @media (prefers-reduced-motion: no-preference) { details[open] .resp { animation: abrir .18s ease-out; } }
+  @keyframes abrir { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+  @media print { .barra { display: none; } details { break-inside: avoid; } details .resp { display: block; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Preguntas para estudiar</h1>
+  <p class="entrada">Grafo de conocimiento Smart City Barcelona. Leé la pregunta, respondela en voz alta y recién después abrila. Marcá las que ya sabés.</p>
+
+  <div class="clave"><b>Si solo recordás una cosa:</b> las bicis y el aire se conectan por la <b>celda CAMS</b>. La estación dice <code>containedInPlace celda_X</code>, la medición dice <code>observationAbout celda_X</code>, y como las dos usan la misma función <code>uri_celda()</code>, en GraphDB es un único nodo.</div>
+
+  <div class="barra">
+    <button type="button" id="abrir-todas">Abrir todas</button>
+    <button type="button" id="cerrar-todas">Cerrar todas</button>
+    <button type="button" id="reiniciar">Desmarcar todas</button>
+    <span class="contador" id="contador" aria-live="polite"></span>
+  </div>
+
+  <section class="t-modelo">
+    <h2>El modelo</h2>
+    <details><summary>¿Qué es una tripleta?</summary><div class="resp">
+      <p>Una frase de tres partes: sujeto, predicado y objeto. Por ejemplo, <code>data:estacion_00028670… schema:containedInPlace data:barrio_31</code>: «la estación está en el barrio 31». El grafo es el conjunto de todas esas frases: 13 874.</p></div></details>
+    <details><summary>¿Cómo se construyó el modelo?</summary><div class="resp">
+      <p>Como en clase: primero las cosas de las que hablan los datos (cajas: estación, barrio, distrito, celda, contaminante, red), después lo que se sabe de cada una (propiedades) y por último las relaciones (flechas). Se reutiliza schema.org, SOSA y Dublin Core; <code>vocab:</code> solo cuando falta una palabra.</p></div></details>
+    <details><summary>¿Por qué el estado de la estación es una Observation y no una propiedad directa?</summary><div class="resp">
+      <p>Porque las bicis cambian cada minuto. Si estuvieran dentro de la estación, cada captura borraría la anterior. La observación tiene fecha y no se pisa con la siguiente. Además, Bicing y el aire se modelan igual: los dos son <code>schema:Observation</code>.</p></div></details>
+    <details><summary>¿Cuándo se usa <code>data:</code> y cuándo comillas?</summary><div class="resp">
+      <p><code>data:Barcelona</code> es una cosa: tiene su propia caja y se pueden decir más frases sobre ella. <code>"Barcelona"</code> es solo texto: ahí termina el camino. Si se va a decir algo más de eso, va como <code>data:</code>; si es un valor (nombre, número, fecha), va entre comillas.</p></div></details>
+    <details><summary>¿Qué es <code>vocab.ttl</code>?</summary><div class="resp">
+      <p>El diccionario propio del modelo, sin datos de ninguna API. Declara nuestras palabras: por ejemplo, que <code>vocab:EstacionBicicleta</code> es una subclase de <code>schema:CivicStructure</code> o que <code>vocab:bicicletasDisponibles</code> guarda un número entero.</p></div></details>
+    <details><summary>¿Cómo llega una estación a sus operadores?</summary><div class="resp">
+      <p>Estación <code>dcterms:isPartOf</code> red Bicing; la red <code>schema:provider</code> BSM, CESPA y PBSC.</p></div></details>
+    <details><summary>¿Qué hace interoperable al grafo?</summary><div class="resp">
+      <p>Vocabularios estándar, URIs comunes en un solo grafo, la ubicación como enlace entre fuentes y los <code>sameAs</code> a DBpedia. Tres fuentes que nunca se habían cruzado (Bicing, Ayuntamiento y Copernicus) quedan consultables juntas.</p></div></details>
+  </section>
+
+  <section class="t-puente">
+    <h2>La celda CAMS, el puente</h2>
+    <details><summary>¿Qué es la celda modelo?</summary><div class="resp">
+      <p>Copernicus CAMS no mide en cada estación: divide el mapa en cuadrados de 0,1° (unos 11 km) y da un solo valor de aire por cuadrado. Cada cuadrado es una <code>vocab:CeldaModelo</code>. Barcelona cae en 4 celdas.</p></div></details>
+    <details><summary>¿Por qué se llama, por ejemplo, <code>celda_41.45_2.15</code>?</summary><div class="resp">
+      <p>Porque CAMS no les pone código a sus cuadrados, así que el nombre lo armamos con las coordenadas del centro. Como se calcula a partir de la ubicación, Bicing y el aire llegan al mismo nombre cada uno por su lado.</p></div></details>
+    <details><summary>¿Dónde se hace la conexión en el código?</summary><div class="resp">
+      <p>En <code>E3_rdf/scripts/generar_rdf.py</code>: la línea 219 escribe estación → celda (en <code>bicing.ttl</code>) y la 294 escribe medición → celda (en <code>calidad_aire.ttl</code>). Las dos llaman a <code>uri_celda()</code>, línea 97.</p></div></details>
+    <details><summary>¿Cómo saben que la URI de la celda sale igual en las dos fuentes?</summary><div class="resp">
+      <p>Porque no se escribe a mano: la calcula la misma función. Y se comprueba en GraphDB con la consulta 05: las 542 estaciones llegan a una celda y 500 de ellas a una celda con mediciones. Si los nombres difirieran en una letra, la consulta del puente devolvería vacío.</p></div></details>
+    <details><summary>¿Por qué no poner el NO₂ directo en la estación?</summary><div class="resp">
+      <p>Porque no se midió ahí: es el valor de todo el cuadrado. Además se repetiría el mismo dato en cientos de estaciones.</p></div></details>
+    <details><summary>¿Qué es <code>distanciaACeldaModeloKm</code>?</summary><div class="resp">
+      <p>La distancia de la estación al centro de su celda. Dice qué tan representativo es el dato de aire para esa estación: PL JOANIC está a 5,05 km.</p></div></details>
+    <details><summary>¿Por qué 42 estaciones no tienen dato de aire?</summary><div class="resp">
+      <p>Caen en la celda <code>41.45_2.25</code>, donde no se capturó ningún punto de CAMS. Por eso la consulta 05 da 542 con celda pero 500 con aire.</p></div></details>
+    <details><summary>¿Qué fue el error «2 celdas → 4 celdas»?</summary><div class="resp">
+      <p>Open-Meteo devolvía una coordenada redondeada en 5 de los 6 puntos consultados. En el Entregable 2 se usó esa coordenada como identificador, así que se mezclaron cuadrados distintos. Se corrigió calculando la celda a partir del punto solicitado (<code>preprocesar.py</code>).</p></div></details>
+    <details><summary>¿Qué fuente de CAMS usaron?</summary><div class="resp">
+      <p>CAMS European, rejilla de 0,1°. Es la misma para todas las celdas, por eso se guarda una sola vez con <code>dcterms:source</code> en cada celda y no en cada medición.</p></div></details>
+  </section>
+
+  <section class="t-territorio">
+    <h2>Barrios y distritos</h2>
+    <details><summary>¿Dónde está el distrito en el modelo y cómo se conecta?</summary><div class="resp">
+      <p>Es un nodo <code>vocab:Distrito</code>, por ejemplo <code>data:distrito_06</code> (Gràcia). Apunta a Barcelona con <code>containedInPlace</code> y los barrios apuntan a él. La estación llega al distrito pasando por el barrio.</p></div></details>
+    <details><summary>¿Por qué la estación no apunta directo al distrito?</summary><div class="resp">
+      <p>Porque se deduce de la cadena estación → barrio → distrito. Repetirlo podría generar contradicciones si un dato cambia.</p></div></details>
+    <details><summary>¿Cómo saben en qué barrio está cada estación?</summary><div class="resp">
+      <p>Con «punto en polígono»: la lat/long de la estación contra el contorno oficial de cada barrio de Open Data BCN. Las 542 cayeron dentro de uno.</p></div></details>
+  </section>
+
+  <section class="t-graphdb">
+    <h2>GraphDB</h2>
+    <details><summary>¿Cómo se cargaron los datos?</summary><div class="resp">
+      <p><code>generar_rdf.py</code> escribe 4 archivos TTL. Después <code>cargar_graphdb.py</code> crea el repositorio <code>bcn-kg</code> por la API REST de GraphDB y los importa en un solo grafo: <code>http://example.org/bcn-kg/graph/bcn-kg</code>.</p></div></details>
+    <details><summary>¿Por qué un solo grafo y no uno por fuente?</summary><div class="resp">
+      <p>Para que todo esté junto y se pueda consultar junto, como pidió la revisión. Las URIs de datos comparten el mismo espacio de nombres, así que los nodos comunes se unen al cargar.</p></div></details>
+    <details><summary>¿Qué es el «default graph» que aparece en Graphs overview?</summary><div class="resp">
+      <p>Donde GraphDB guarda lo que deduce por inferencia. Nuestros datos están todos en <code>graph/bcn-kg</code>.</p></div></details>
+    <details><summary>¿Por qué la consulta 01 muestra más clases que el modelo?</summary><div class="resp">
+      <p>Por la inferencia RDFS (<code>rdfsplus-optimized</code>): GraphDB deduce las superclases. AdministrativeArea = 83 porque suma 73 barrios y 10 distritos; CivicStructure = 542, las mismas estaciones.</p></div></details>
+    <details><summary>¿Qué son las 974 observaciones?</summary><div class="resp">
+      <p>542 estados de estación de Bicing más 432 mediciones de aire. Las dos fuentes usan la misma clase.</p></div></details>
+    <details><summary>¿Qué es example.org? ¿Por qué el enlace no abre una página?</summary><div class="resp">
+      <p>Es un dominio reservado para ejemplos. La URI es un identificador, como una cédula, no una página web. Dentro de GraphDB, en cambio, el clic abre la ficha del nodo con todas sus tripletas.</p></div></details>
+    <details><summary>¿Cómo se ven todas las tripletas de un nodo en GraphDB?</summary><div class="resp">
+      <p>En la ficha <b>Resource</b>: se abre con un clic en el título del panel de Visual graph o en cualquier URI de un resultado SPARQL. La pestaña <b>subject</b> muestra lo que el nodo dice de sí mismo, <b>object</b> quién apunta a él y <b>context</b> en qué grafo está.</p></div></details>
+  </section>
+
+  <section class="t-resultados">
+    <h2>Resultados</h2>
+    <details><summary>¿Cuántas estaciones con 5 o más bicis están en celdas con NO₂ ≤ 25 µg/m³? (PC11)</summary><div class="resp">
+      <p>183 estaciones.</p></div></details>
+    <details><summary>¿Qué celda tiene el NO₂ más alto a la hora H? (PC14)</summary><div class="resp">
+      <p><code>celda_41.45_2.15</code>, con 20,5 µg/m³, y contiene 193 estaciones.</p></div></details>
+    <details><summary>¿Por qué PC12, PC13 y PC15 devuelven 0 filas?</summary><div class="resp">
+      <p>Porque ese día no hubo estaciones en esa situación: el PM10 diario máximo fue 5,6 (límite 50), el PM2.5 máximo 2,7 (umbral 15) y el NO₂ máximo 20,5 (umbral 40). Un resultado vacío también es una respuesta.</p></div></details>
+    <details><summary>¿Qué se vio en los datos de las bicis?</summary><div class="resp">
+      <p>Sant Martí, frente al mar, tenía 13,1 bicis por estación; Sarrià-Sant Gervasi, en la zona alta, 0,5. Es una hipótesis, no una conclusión: la gente baja en bici y no vuelve a subir en bici. Una sola captura muestra el patrón, no la causa.</p></div></details>
+    <details><summary>¿Qué limitaciones tiene el trabajo?</summary><div class="resp">
+      <p>Es una captura de un momento, no una serie histórica; la celda es una aproximación de unos 11 km; y 42 estaciones quedaron sin dato de aire.</p></div></details>
+  </section>
+</main>
+<script>
+{
+  const todas = [...document.querySelectorAll('details')];
+  const contador = document.getElementById('contador');
+  let guardadas = [];
+  try { guardadas = JSON.parse(localStorage.getItem('preguntas-sabidas') || '[]'); } catch (e) { guardadas = []; }
+  todas.forEach((d, i) => {
+    const resp = d.querySelector('.resp');
+    const label = document.createElement('label');
+    label.className = 'sabida';
+    label.innerHTML = '<input type="checkbox"> Ya la sé';
+    const caja = label.querySelector('input');
+    caja.checked = guardadas.includes(i);
+    d.classList.toggle('ok', caja.checked);
+    caja.addEventListener('change', () => { d.classList.toggle('ok', caja.checked); guardar(); });
+    resp.appendChild(label);
+  });
+  function guardar() {
+    const marcadas = todas.map((d, i) => d.classList.contains('ok') ? i : -1).filter(i => i >= 0);
+    try { localStorage.setItem('preguntas-sabidas', JSON.stringify(marcadas)); } catch (e) {}
+    contador.textContent = `${marcadas.length} de ${todas.length} sabidas`;
+  }
+  document.getElementById('abrir-todas').addEventListener('click', () => todas.forEach(d => d.open = true));
+  document.getElementById('cerrar-todas').addEventListener('click', () => todas.forEach(d => d.open = false));
+  document.getElementById('reiniciar').addEventListener('click', () => {
+    todas.forEach(d => { d.classList.remove('ok'); d.querySelector('.sabida input').checked = false; });
+    guardar();
+  });
+  guardar();
+}
+</script>
+</body>
+</html>

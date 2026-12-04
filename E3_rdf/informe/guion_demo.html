@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guion de la demo · del esquema a GraphDB</title>
+<style>
+  /* Mismos colores de fuente que el diagrama del modelo y la exposición. */
+  :root {
+    --tinta: #1c2430; --tinta-suave: #4a5563; --fondo: #fbfcfd; --linea: #d9dee5; --papel: #fff;
+    --bicing: #2d5f9a; --bicing-f: #e3ecf7;
+    --aire: #2e7d3a; --aire-f: #e4f2e6;
+    --barrio: #7b3f98; --barrio-f: #f0e5f5;
+    --puente: #b8791f; --puente-f: #fcf0da; --puente-t: #8a5a10;
+    --sans: "Avenir Next", "Avenir", "Segoe UI", system-ui, sans-serif;
+    --cond: "Avenir Next Condensed", "Avenir Next", "Arial Narrow", sans-serif;
+    --mono: "SF Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 70px; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  body { margin: 0; background: var(--fondo); color: var(--tinta); font: 400 17px/1.6 var(--sans); }
+  nav { position: sticky; top: 0; z-index: 5; background: var(--papel); border-bottom: 1px solid var(--linea);
+    display: flex; gap: 4px; flex-wrap: wrap; padding: 10px clamp(16px, 4vw, 48px); }
+  nav a { font: 600 14px var(--cond); color: var(--tinta-suave); text-decoration: none; padding: 6px 10px; border-radius: 6px; }
+  nav a:hover, nav a:focus-visible { background: #eef1f5; color: var(--tinta); }
+  main { max-width: 1180px; margin: 0 auto; padding: 0 clamp(16px, 4vw, 48px) 120px; }
+  header.portada { padding: 56px 0 28px; border-bottom: 1px solid var(--linea); }
+  h1, h2, h3 { font-family: var(--cond); line-height: 1.1; letter-spacing: -0.01em; }
+  h1 { font-size: clamp(38px, 5vw, 64px); margin: 0 0 12px; }
+  h2 { font-size: clamp(30px, 3.4vw, 44px); margin: 72px 0 8px; }
+  h3 { font-size: 24px; margin: 0 0 6px; }
+  p { max-width: 72ch; margin: 0 0 12px; }
+  .entrada { font-size: 20px; color: var(--tinta-suave); max-width: 64ch; }
+  code, .uri { font-family: var(--mono); font-size: 14px; background: #eef1f5; padding: 1px 6px; border-radius: 4px; }
+  pre { font: 14px/1.55 var(--mono); background: #1f2733; color: #e8edf3; padding: 16px 18px; border-radius: 8px; overflow-x: auto; margin: 10px 0 14px; }
+  pre .com { color: #9aa6b5; }
+  pre .clave { color: #f2c46d; font-weight: 700; }
+  a { color: var(--bicing); }
+  a.ir { display: inline-block; font: 600 15px var(--sans); background: var(--bicing); color: #fff; text-decoration: none;
+    padding: 8px 14px; border-radius: 6px; margin: 4px 6px 4px 0; }
+  a.ir:hover, a.ir:focus-visible { background: #234c7c; }
+  a.ir.sec { background: var(--papel); color: var(--bicing); border: 1px solid var(--bicing); }
+  img { max-width: 100%; display: block; border: 1px solid var(--linea); border-radius: 8px; background: #fff; }
+  figure { margin: 0; }
+  figcaption { font-size: 14px; color: var(--tinta-suave); margin-top: 6px; }
+
+  /* Lista previa */
+  ol.previa { padding-left: 22px; }
+  ol.previa li { margin-bottom: 8px; }
+
+  /* Mapa del recorrido: es una secuencia real, por eso va numerada. */
+  .recorrido { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; margin: 24px 0 8px; }
+  .recorrido div { border-top: 4px solid var(--c); padding: 12px 14px 0 0; }
+  .recorrido b { display: block; font: 700 20px var(--cond); }
+  .recorrido span { font-size: 15px; color: var(--tinta-suave); }
+  .c1 { --c: var(--barrio); } .c2 { --c: var(--bicing); } .c3 { --c: var(--puente); } .c4 { --c: var(--aire); }
+
+  /* Esquema */
+  .reglas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 18px 0; }
+  .reglas div { background: var(--papel); border: 1px solid var(--linea); border-left: 5px solid var(--c); border-radius: 6px; padding: 12px 14px; }
+  .cajas { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 16px; }
+  .cajas th, .cajas td { text-align: left; border-bottom: 1px solid var(--linea); padding: 8px 10px; vertical-align: top; }
+  .cajas th { background: #f1f3f6; font-family: var(--cond); }
+  .cajas td:first-child { font-weight: 600; white-space: nowrap; border-left: 5px solid var(--c); }
+
+  /* Código ↔ flecha ↔ tripleta */
+  .conexion { display: grid; grid-template-columns: 1fr 1.5fr 1.1fr; gap: 14px; align-items: start;
+    border-top: 1px solid var(--linea); padding: 16px 0; }
+  .conexion .flecha { font: 600 17px var(--cond); }
+  .conexion .flecha small { display: block; font: 400 14px var(--sans); color: var(--tinta-suave); }
+  .conexion pre { margin: 0; font-size: 13px; }
+  .conexion .ttl { font: 13px/1.5 var(--mono); background: var(--puente-f); border-radius: 8px; padding: 12px 14px; color: var(--tinta); white-space: pre-wrap; word-break: break-all; }
+  .conexion.puente { background: var(--puente-f); border-radius: 8px; padding: 16px; border: 2px solid var(--puente); }
+  .conexion.puente .ttl { background: #fff; }
+  .cabecera-conexion { display: grid; grid-template-columns: 1fr 1.5fr 1.1fr; gap: 14px; font: 700 14px var(--cond); color: var(--tinta-suave); margin-top: 18px; }
+
+  /* Tubería python → GraphDB */
+  .tuberia { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 16px 0; font: 600 16px var(--cond); }
+  .tuberia span { background: var(--papel); border: 1px solid var(--linea); border-radius: 6px; padding: 8px 12px; }
+  .tuberia i { font-style: normal; color: var(--tinta-suave); }
+
+  /* Pasos de la demo */
+  .paso { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 28px; padding: 34px 0; border-top: 1px solid var(--linea); }
+  .paso .num { font: 700 15px var(--cond); color: var(--tinta-suave); }
+  .bloque { margin: 10px 0; }
+  .bloque > b { display: block; font: 700 15px var(--cond); color: var(--tinta-suave); margin-bottom: 2px; }
+  .bloque ol, .bloque ul { margin: 0; padding-left: 20px; }
+  .decir { background: var(--puente-f); border-left: 4px solid var(--puente); border-radius: 0 8px 8px 0; padding: 12px 16px; margin: 12px 0; }
+  .decir b { color: var(--puente-t); font-family: var(--cond); }
+  .decir p { margin: 4px 0 0; }
+  .ojo { font-size: 15px; color: var(--tinta-suave); }
+
+  /* Preguntas */
+  details { background: var(--papel); border: 1px solid var(--linea); border-radius: 8px; padding: 12px 16px; margin: 10px 0; }
+  summary { font-weight: 600; cursor: pointer; }
+  details p { margin: 8px 0 0; }
+
+  .aviso { background: #fdeceb; border: 1px solid #c0392b; border-radius: 8px; padding: 12px 16px; margin: 14px 0; }
+
+  @media (max-width: 860px) {
+    .recorrido, .reglas { grid-template-columns: 1fr 1fr; }
+    .conexion, .cabecera-conexion, .paso { grid-template-columns: 1fr; }
+    .cabecera-conexion { display: none; }
+  }
+  @media print { nav { display: none; } .paso, .conexion { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<nav aria-label="Secciones">
+  <a href="#antes">Antes de empezar</a>
+  <a href="#esquema">El esquema</a>
+  <a href="#codigo">Dónde se conecta en el código</a>
+  <a href="#carga">Del código a GraphDB</a>
+  <a href="#demo">La demo, paso a paso</a>
+  <a href="#preguntas">Si te preguntan</a>
+  <a href="preguntas.html">Todas las preguntas para estudiar</a>
+  <a href="exposicion.html">Volver a la exposición</a>
+</nav>
+<main>
+
+<header class="portada">
+  <h1>Del esquema al grafo en GraphDB</h1>
+  <p class="entrada">Guion para la demo: qué se dibujó en el modelo, qué línea de Python crea cada flecha, cómo llegó eso a GraphDB y qué abrir, qué tocar y qué decir en cada pantalla.</p>
+  <div class="recorrido" aria-label="Recorrido de la demo">
+    <div class="c1"><b>1. Esquema</b><span>cajas y flechas del modelo</span></div>
+    <div class="c2"><b>2. Código</b><span>cada flecha es un <code>g.add(...)</code></span></div>
+    <div class="c3"><b>3. Carga</b><span>4 archivos TTL al repositorio <code>bcn-kg</code></span></div>
+    <div class="c4"><b>4. GraphDB</b><span>las mismas flechas, ahora con datos</span></div>
+  </div>
+</header>
+
+<!-- ============================================================ -->
+<h2 id="antes">Antes de empezar</h2>
+<p>Cinco minutos antes de exponer, en este orden:</p>
+<ol class="previa">
+  <li>Abrir <b>Docker Desktop</b> y esperar a que diga que está en marcha.</li>
+  <li>En la terminal, dentro de la carpeta del proyecto: <code>docker compose up -d</code></li>
+  <li>Abrir <a href="http://localhost:7200">localhost:7200</a> y comprobar arriba a la derecha que el repositorio elegido es <b>bcn-kg</b>. Si dice otra cosa, hacer clic ahí y elegir <b>bcn-kg</b>.</li>
+  <li>Abrir esta página y <a href="exposicion.html">exposicion.html</a> en pestañas separadas del navegador.</li>
+  <li>Probar un botón cualquiera de esta página, por ejemplo <a href="http://localhost:7200/repository">Repositories</a>, para confirmar que GraphDB responde.</li>
+</ol>
+<div class="aviso"><b>No tocar «Clear repository»</b> en la pantalla Graphs overview: borra todos los datos. Si pasara, se recargan con <code>uv run --no-project python E3_rdf/scripts/cargar_graphdb.py</code>.</div>
+
+<!-- ============================================================ -->
+<h2 id="esquema">1. El esquema</h2>
+<p class="entrada">El modelo dice <b>qué cosas existen</b> (cajas), <b>qué se sabe de cada una</b> (lo que va dentro de la caja) y <b>cómo se relacionan</b> (flechas). El color dice de qué fuente viene cada caja.</p>
+<figure>
+  <img src="../modelo/modelo_datos.png" alt="Diagrama del modelo: estación de Bicing en el centro, su estado, la red y operadores, el territorio barrio-distrito-Barcelona y la celda CAMS con sus mediciones de aire">
+  <figcaption>Archivo: <code>E3_rdf/modelo/modelo_datos.png</code>. Lo dibuja <code>E3_rdf/scripts/generar_diagrama.py</code>.</figcaption>
+</figure>
+
+<div class="reglas">
+  <div style="--c: var(--bicing)"><b>Regla 1.</b> Lo que cambia con el tiempo es una <code>schema:Observation</code>: el estado de la estación y cada medición de aire.</div>
+  <div style="--c: var(--barrio)"><b>Regla 2.</b> Todo «dónde está» usa la misma flecha: <code>schema:containedInPlace</code>.</div>
+  <div style="--c: var(--puente)"><b>Regla 3.</b> Se reutiliza vocabulario estándar (schema.org, SOSA, Dublin Core). Solo se inventa <code>vocab:</code> cuando no existe la palabra.</div>
+</div>
+
+<table class="cajas">
+  <thead><tr><th>Caja</th><th>Clase</th><th>Fuente</th><th>Para qué está</th></tr></thead>
+  <tbody>
+    <tr style="--c: var(--bicing)"><td>Estación</td><td><code>vocab:EstacionBicicleta</code></td><td>CityBikes</td><td>El centro del modelo: todas las preguntas buscan estaciones. 542 en total.</td></tr>
+    <tr style="--c: var(--bicing)"><td>Estado de la estación</td><td><code>schema:Observation</code></td><td>CityBikes</td><td>Bicis y anclajes cambian cada minuto. Va aparte, con su fecha, y apunta a la estación.</td></tr>
+    <tr style="--c: var(--bicing)"><td>Red y operadores</td><td><code>vocab:RedBicicletas</code>, <code>schema:Organization</code></td><td>CityBikes</td><td>La estación es parte de la red Bicing, que la operan BSM, CESPA y PBSC.</td></tr>
+    <tr style="--c: var(--barrio)"><td>Barrio → Distrito → Barcelona</td><td><code>vocab:Barrio</code>, <code>vocab:Distrito</code>, <code>schema:City</code></td><td>Open Data BCN</td><td>Ubica cada estación en la ciudad. 73 barrios, 10 distritos.</td></tr>
+    <tr style="--c: var(--puente)"><td>Celda modelo</td><td><code>vocab:CeldaModelo</code></td><td>Copernicus CAMS</td><td>El puente. Un cuadrado de 0,1° (unos 11 km) con un solo valor de aire. 4 celdas.</td></tr>
+    <tr style="--c: var(--aire)"><td>Medición de aire</td><td><code>schema:Observation</code></td><td>Copernicus CAMS</td><td>Un valor de un contaminante en una celda a una hora. 432 en total.</td></tr>
+    <tr style="--c: var(--aire)"><td>Contaminante</td><td><code>vocab:Contaminante</code></td><td>Copernicus CAMS</td><td>NO₂, PM10 y PM2.5 como nodos, para poder pedir «todas las mediciones de NO₂».</td></tr>
+  </tbody>
+</table>
+
+<div class="decir"><b>Qué decir</b>
+  <p>«La estación está en el centro. Lo que cambia, como las bicis disponibles, lo separamos como observación con fecha. La ubicación la resolvemos siempre con la misma flecha, <i>containedInPlace</i>: la estación está en un barrio, el barrio en un distrito, el distrito en Barcelona. Y la estación también está en una celda de Copernicus. Esa celda es lo que nos permite cruzar bicis con aire.»</p>
+</div>
+<p><a class="ir sec" href="archivos/vocab.ttl.html">Ver vocab.ttl (las palabras propias)</a> <a class="ir sec" href="archivos/mapeo_campos.csv.html">Ver mapeo de campos</a></p>
+
+<!-- ============================================================ -->
+<h2 id="codigo">2. Dónde se hacen las conexiones en el código</h2>
+<p class="entrada">Todo sale de un solo archivo: <code>E3_rdf/scripts/generar_rdf.py</code>. Cada flecha del esquema es una línea <code>g.add((sujeto, predicado, objeto))</code>: una tripleta.</p>
+<p><a class="ir sec" href="archivos/generar_rdf.py.html">Abrir generar_rdf.py completo</a> <a class="ir sec" href="https://github.com/alexdgutierrezcordova-nila/smartcity-bcn-knowledge-graph/blob/main/E3_rdf/scripts/generar_rdf.py">Verlo en GitHub</a></p>
+
+<h3 style="margin-top:28px">Primero, la pieza clave: el nombre de la celda</h3>
+<p>Las dos fuentes calculan el nombre de la celda con <b>la misma función</b>. Por eso llegan al mismo nodo sin ponerse de acuerdo.</p>
+<pre><span class="com"># generar_rdf.py, línea 97</span>
+<span class="clave">def uri_celda(id_celda)</span>:
+    <span class="com"># El id ya viene como 'celda_41.35_2.15': se usa tal cual en todas las fuentes.</span>
+    return DATA[normalizar(id_celda)]      <span class="com"># → data:celda_41.45_2.15</span></pre>
+<p><a href="https://github.com/alexdgutierrezcordova-nila/smartcity-bcn-knowledge-graph/blob/main/E3_rdf/scripts/generar_rdf.py#L97-L99">Ver líneas 97–99 en GitHub</a></p>
+
+<div class="cabecera-conexion"><span>Flecha del esquema</span><span>Línea de Python que la crea</span><span>Tripleta que queda en el TTL</span></div>
+
+<div class="conexion">
+  <div class="flecha">Estación es una EstacionBicicleta<small>la caja · <a href="https://github.com/alexdgutierrezcordova-nila/smartcity-bcn-knowledge-graph/blob/main/E3_rdf/scripts/generar_rdf.py#L208">línea 208</a></small></div>
+  <pre>g.add((u, RDF.type, VOCAB.EstacionBicicleta))</pre>
+  <div class="ttl">data:estacion_00028670… a vocab:EstacionBicicleta .</div>
+</div>
+<div class="conexion">
+  <div class="flecha">Estación → Red Bicing<small>isPartOf · <a href="https://github.com/alexdgutierrezcordova-nila/smartcity-bcn-knowledge-graph/blob/main/E3_rdf/scripts/generar_rdf.py#L214">línea 214</a></small></div>
+  <pre>g.add((u, DCTERMS.isPartOf, red))</pre>
+  <div class="ttl">data:estacion_00028670… dcterms:isPartOf data:red_bicing .</div>
+</div>
+<div class="conexion">
+  <div class="flecha">Red → Operadores<small>provider · <a href="https://github.com/alexdgutierrezcordova-nila/smartcity-bcn-knowledge-graph/blob/main/E3_rdf/scripts/generar_rdf.py#L202">línea 202</a></small></div>
+  <pre>g.add((red, SCHEMA.provider, u))</pre>
+  <div class="ttl">data:red_bicing schema:provider data:organizacion_CESPA .</div>
+</div>
+<div class="conexion">
+  <div class="flecha">Estación → Barrio<small>containedInPlace · <a href="https://github.com/alexdgutierrezcordova-nila/smartcity-bcn-knowledge-graph/blob/main/E3_rdf/scripts/generar_rdf.py#L216">línea 216</a></small></div>
+  <pre>g.add((u, SCHEMA.containedInPlace,
+       uri_barrio(barrio.loc[est.id_estacion].id_barrio)))</pre>
+  <div class="ttl">data:estacion_00028670… schema:containedInPlace data:barrio_31 .</div>
+</div>
+<div class="conexion">
+  <div class="flecha">Barrio → Distrito<small>containedInPlace · <a href="https://github.com/alexdgutierrezcordova-nila/smartcity-bcn-knowledge-graph/blob/main/E3_rdf/scripts/generar_rdf.py#L323">línea 323</a></small></div>
+  <pre>g.add((u, SCHEMA.containedInPlace, uri_distrito(b.id_distrito)))</pre>
+  <div class="ttl">data:barrio_31 schema:containedInPlace data:distrito_06 .</div>
+</div>
+<div class="conexion">
+  <div class="flecha">Distrito → Barcelona<small>containedInPlace · <a href="https://github.com/alexdgutierrezcordova-nila/smartcity-bcn-knowledge-graph/blob/main/E3_rdf/scripts/generar_rdf.py#L316">línea 316</a></small></div>
+  <pre>g.add((u, SCHEMA.containedInPlace, ciudad))</pre>
+  <div class="ttl">data:distrito_06 schema:containedInPlace data:Barcelona .</div>
+</div>
+<div class="conexion">
+  <div class="flecha">Estado → Estación<small>observationAbout · <a href="https://github.com/alexdgutierrezcordova-nila/smartcity-bcn-knowledge-graph/blob/main/E3_rdf/scripts/generar_rdf.py#L233">línea 233</a></small></div>
+  <pre>g.add((u, SCHEMA.observationAbout, uri_estacion(s.id_estacion)))</pre>
+  <div class="ttl">data:estado_00028670…_20261112T163024 schema:observationAbout data:estacion_00028670… .</div>
+</div>
+<div class="conexion puente">
+  <div class="flecha">Estación → Celda<small>el puente, lado Bicing · <a href="https://github.com/alexdgutierrezcordova-nila/smartcity-bcn-knowledge-graph/blob/main/E3_rdf/scripts/generar_rdf.py#L219">línea 219</a> · archivo <code>bicing.ttl</code></small></div>
+  <pre>g.add((u, SCHEMA.containedInPlace,
+       <span class="clave">uri_celda(fila.id_celda)</span>))</pre>
+  <div class="ttl">data:estacion_00028670… schema:containedInPlace data:celda_41.45_2.15 .</div>
+</div>
+<div class="conexion puente">
+  <div class="flecha">Medición → Celda<small>el puente, lado aire · <a href="https://github.com/alexdgutierrezcordova-nila/smartcity-bcn-knowledge-graph/blob/main/E3_rdf/scripts/generar_rdf.py#L294">línea 294</a> · archivo <code>calidad_aire.ttl</code></small></div>
+  <pre>g.add((u, SCHEMA.observationAbout,
+       <span class="clave">uri_celda(o.id_celda)</span>))</pre>
+  <div class="ttl">data:obs_celda_41.45_2.15_20261112T170000_NO2 schema:observationAbout data:celda_41.45_2.15 .</div>
+</div>
+<div class="conexion">
+  <div class="flecha">Medición → Contaminante<small>observedProperty · <a href="https://github.com/alexdgutierrezcordova-nila/smartcity-bcn-knowledge-graph/blob/main/E3_rdf/scripts/generar_rdf.py#L295">línea 295</a></small></div>
+  <pre>g.add((u, SOSA.observedProperty, uri_contaminante(o.contaminante)))</pre>
+  <div class="ttl">data:obs_celda_41.45_2.15_…_NO2 sosa:observedProperty data:contaminante_NO2 .</div>
+</div>
+<div class="conexion">
+  <div class="flecha">Medición → su valor<small>dentro de la caja · <a href="https://github.com/alexdgutierrezcordova-nila/smartcity-bcn-knowledge-graph/blob/main/E3_rdf/scripts/generar_rdf.py#L297">línea 297</a></small></div>
+  <pre>g.add((u, SCHEMA.value, decimal(o.valor)))</pre>
+  <div class="ttl">data:obs_celda_41.45_2.15_…_NO2 schema:value "20.5"^^xsd:decimal .</div>
+</div>
+
+<div class="decir"><b>Qué decir</b>
+  <p>«Cada flecha del diagrama es una línea <i>g.add</i> en el script. Las dos flechas doradas son el puente: una está en el código de Bicing y la otra en el de calidad del aire, en archivos distintos. Las dos llaman a la misma función, <i>uri_celda</i>, así que escriben exactamente el mismo nombre de celda. Cuando GraphDB carga los dos archivos, ese nombre es un único nodo y las dos fuentes quedan conectadas.»</p>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="carga">3. Del código a GraphDB</h2>
+<div class="tuberia" aria-label="Recorrido de los datos">
+  <span>11 CSV limpios</span><i>→</i>
+  <span><code>generar_rdf.py</code></span><i>→</i>
+  <span>4 archivos TTL</span><i>→</i>
+  <span><code>cargar_graphdb.py</code></span><i>→</i>
+  <span>repositorio <code>bcn-kg</code>, un solo grafo</span>
+</div>
+<pre><span class="com"># 1. Escribir las tripletas (crea E3_rdf/rdf/*.ttl)</span>
+uv run --no-project python E3_rdf/scripts/generar_rdf.py
+<span class="com"># 2. Levantar GraphDB</span>
+docker compose up -d
+<span class="com"># 3. Crear el repositorio bcn-kg y cargar los 4 TTL en el grafo graph/bcn-kg</span>
+uv run --no-project python E3_rdf/scripts/cargar_graphdb.py</pre>
+<table class="cajas">
+  <thead><tr><th>Archivo TTL</th><th>Lo escribe</th><th>Qué trae</th></tr></thead>
+  <tbody>
+    <tr style="--c: var(--puente)"><td><a href="archivos/vocab.ttl.html">vocab.ttl</a></td><td>a mano</td><td>Las palabras propias del modelo (59 tripletas)</td></tr>
+    <tr style="--c: var(--bicing)"><td><a href="archivos/bicing.ttl.html">bicing.ttl</a></td><td><code>generar_bicing()</code></td><td>Red, operadores, 542 estaciones y 542 estados</td></tr>
+    <tr style="--c: var(--barrio)"><td><a href="archivos/barrios.ttl.html">barrios.ttl</a></td><td><code>generar_barrios()</code></td><td>10 distritos y 73 barrios</td></tr>
+    <tr style="--c: var(--aire)"><td><a href="archivos/calidad_aire.ttl.html">calidad_aire.ttl</a></td><td><code>generar_calidad_aire()</code></td><td>4 celdas, 3 contaminantes y 432 mediciones</td></tr>
+  </tbody>
+</table>
+<p>En total: <b>13 874 tripletas</b> (13 815 de datos + 59 del vocabulario), todas en el grafo <code>http://example.org/bcn-kg/graph/bcn-kg</code>.</p>
+<p><a class="ir sec" href="archivos/cargar_graphdb.py.html">Abrir cargar_graphdb.py</a></p>
+
+<!-- ============================================================ -->
+<h2 id="demo">4. La demo, paso a paso</h2>
+<p class="entrada">Cada paso dice dónde ir, qué tocar, qué vas a ver y qué decir. El botón azul abre la pantalla ya lista; los pasos escritos sirven para hacerlo a mano si te lo piden.</p>
+
+<!-- Paso 1 -->
+<section class="paso" aria-labelledby="p1">
+  <div>
+    <div class="num">Paso 1 de 9</div>
+    <h3 id="p1">El repositorio existe</h3>
+    <div class="bloque"><b>Abrir</b><a class="ir" href="http://localhost:7200/repository">Repositories</a></div>
+    <div class="bloque"><b>A mano</b><ol><li>Menú <b>Setup → Repositories</b>.</li></ol></div>
+    <div class="bloque"><b>Vas a ver</b>El repositorio <code>bcn-kg</code> con el ruleset <code>rdfsplus-optimized</code>.</div>
+    <div class="decir"><b>Qué decir</b><p>«Este es el repositorio que crea nuestro script de carga. Usa inferencia RDFS: si decimos que una estación es un tipo de CivicStructure, GraphDB lo deduce solo para las 542.»</p></div>
+  </div>
+  <figure><img src="capturas/graphdb_repositorio.png" alt="Pantalla Repositories con bcn-kg" loading="lazy"></figure>
+</section>
+
+<!-- Paso 2 -->
+<section class="paso" aria-labelledby="p2">
+  <div>
+    <div class="num">Paso 2 de 9</div>
+    <h3 id="p2">Todo está en un solo grafo</h3>
+    <div class="bloque"><b>Abrir</b><a class="ir" href="http://localhost:7200/graphs">Graphs overview</a></div>
+    <div class="bloque"><b>A mano</b><ol><li>Menú <b>Explore → Graphs overview</b>.</li></ol></div>
+    <div class="bloque"><b>Vas a ver</b>Dos filas: <i>The default graph</i> y <code>graph/bcn-kg</code>.</div>
+    <div class="decir"><b>Qué decir</b><p>«Cargamos las tres fuentes en un único grafo, <i>bcn-kg</i>, para que se puedan conectar. El <i>default graph</i> solo guarda lo que GraphDB deduce por inferencia.»</p></div>
+    <p class="ojo">No toques «Clear repository».</p>
+  </div>
+  <figure><img src="capturas/graphdb_importacion.png" alt="Graphs overview con el grafo bcn-kg" loading="lazy"></figure>
+</section>
+
+<!-- Paso 3 -->
+<section class="paso" aria-labelledby="p3">
+  <div>
+    <div class="num">Paso 3 de 9</div>
+    <h3 id="p3">Dónde están las consultas guardadas</h3>
+    <div class="bloque"><b>A mano</b><ol>
+      <li>Menú <b>SPARQL</b>.</li>
+      <li>En la columna de íconos de la derecha, clic en la <b>carpeta abierta</b> (la segunda, debajo del disquete).</li>
+      <li>Se abre la lista: 01 a 07 y PC01 a PC15. Elegir <b>02 · Total de tripletas</b> y pulsar <b>Run</b>.</li>
+    </ol></div>
+    <div class="bloque"><b>Vas a ver</b><b style="display:inline;color:var(--tinta)">13 874</b> tripletas.</div>
+    <div class="decir"><b>Qué decir</b><p>«Son todas las frases sujeto–predicado–objeto que cargamos: 13 815 de datos y 59 del vocabulario.»</p></div>
+  </div>
+  <figure><img src="capturas/demo_consultas_guardadas.png" alt="Editor SPARQL con la lista de consultas guardadas desplegada" loading="lazy"><figcaption>La carpeta abierta despliega las consultas guardadas.</figcaption></figure>
+</section>
+
+<!-- Paso 4 -->
+<section class="paso" aria-labelledby="p4">
+  <div>
+    <div class="num">Paso 4 de 9</div>
+    <h3 id="p4">Las cajas del modelo, contadas</h3>
+    <div class="bloque"><b>Abrir</b><a class="ir" href="http://localhost:7200/sparql?query=%23%20Total%20de%20nodos%20%28instancias%29%20por%20clase%20en%20el%20repositorio%20GraphDB%0APREFIX%20data%3A%20%3Chttp%3A//example.org/bcn-kg/data/%3E%0A%0ASELECT%20%3Fclase%20%28COUNT%28DISTINCT%20%3Fs%29%20AS%20%3Fnodos%29%0AWHERE%20%7B%0A%20%20%3Fs%20a%20%3Fclase%20.%0A%20%20FILTER%28STRSTARTS%28STR%28%3Fs%29%2C%20STR%28data%3A%29%29%29%0A%7D%0AGROUP%20BY%20%3Fclase%0AORDER%20BY%20DESC%28%3Fnodos%29%20%3Fclase%0A&amp;execute=true">Consulta 01</a> <a class="ir sec" href="archivos/01_nodos_por_clase.rq.html">ver el código</a></div>
+    <div class="bloque"><b>A mano</b>Carpeta abierta → <b>01 · Total de nodos por clase</b> → Run.</div>
+    <div class="bloque"><b>Vas a ver</b>974 Observation, 542 EstacionBicicleta, 73 Barrio, 10 Distrito, 4 CeldaModelo…</div>
+    <div class="decir"><b>Qué decir</b><p>«La consulta pasa lista: cuenta cuántas cosas hay de cada caja. Las 974 observaciones son 542 estados de Bicing más 432 mediciones de aire, con la misma clase. Filas como AdministrativeArea, 83, son 73 barrios más 10 distritos: las deduce GraphDB.»</p></div>
+  </div>
+  <figure><img src="capturas/graphdb_nodos_por_clase.png" alt="Resultado de la consulta 01" loading="lazy"></figure>
+</section>
+
+<!-- Paso 5 -->
+<section class="paso" aria-labelledby="p5">
+  <div>
+    <div class="num">Paso 5 de 9</div>
+    <h3 id="p5">El esquema, ahora con datos reales</h3>
+    <div class="bloque"><b>Abrir</b><a class="ir" href="http://localhost:7200/graphs-visualizations?query=%23%20Grafo%20visual%3A%20una%20estaci%C3%B3n%20con%20todas%20sus%20conexiones%20%28abrir%20en%20Visual%20graph%29%0A%23%20Movilidad%3A%20%20%20Estado%20%28schema%3AObservation%29%20%E2%86%92%20Estaci%C3%B3n%20%E2%86%92%20Red%20Bicing%20%E2%86%92%20Operadores%0A%23%20Territorio%3A%20%20Estaci%C3%B3n%20%E2%86%92%20Barrio%20%E2%86%92%20Distrito%20%E2%86%92%20Barcelona%20%20%20%20%20%20%20%20%20%20%28schema%3AcontainedInPlace%29%0A%23%20Aire%3A%20%20%20%20%20%20%20%20Estaci%C3%B3n%20%E2%86%92%20Celda%20CAMS%20%E2%86%90%20Mediciones%20de%20NO2/PM10/PM2.5%20a%20la%20hora%20H%20%28schema%3AobservationAbout%29%0APREFIX%20schema%3A%20%3Chttps%3A//schema.org/%3E%0APREFIX%20sosa%3A%20%3Chttp%3A//www.w3.org/ns/sosa/%3E%0APREFIX%20dcterms%3A%20%3Chttp%3A//purl.org/dc/terms/%3E%0APREFIX%20vocab%3A%20%3Chttp%3A//example.org/bcn-kg/vocab%23%3E%0APREFIX%20xsd%3A%20%3Chttp%3A//www.w3.org/2001/XMLSchema%23%3E%0A%0ACONSTRUCT%20%7B%0A%20%20%3Festado%20schema%3AobservationAbout%20%3Fe%20.%0A%20%20%3Fe%20dcterms%3AisPartOf%20%3Fred%20%3B%20schema%3AcontainedInPlace%20%3Fbarrio%20%2C%20%3Fcelda%20.%0A%20%20%3Fred%20schema%3Aprovider%20%3Fop%20.%0A%20%20%3Fbarrio%20schema%3AcontainedInPlace%20%3Fdistrito%20.%0A%20%20%3Fdistrito%20schema%3AcontainedInPlace%20%3Fciudad%20.%0A%20%20%3Fobs%20schema%3AobservationAbout%20%3Fcelda%20%3B%20sosa%3AobservedProperty%20%3Fcontaminante%20.%0A%7D%0AWHERE%20%7B%0A%20%20%7B%20SELECT%20%3Fe%20WHERE%20%7B%0A%20%20%20%20%20%20%3Fe%20a%20vocab%3AEstacionBicicleta%20%3B%20schema%3AcontainedInPlace%20%3Fc%20.%0A%20%20%20%20%20%20%3Fc%20a%20vocab%3ACeldaModelo%20.%0A%20%20%20%20%20%20FILTER%20EXISTS%20%7B%20%3Fo%20schema%3AobservationAbout%20%3Fc%20%7D%0A%20%20%20%20%7D%20ORDER%20BY%20%3Fe%20LIMIT%201%20%7D%0A%20%20%3Festado%20schema%3AobservationAbout%20%3Fe%20.%0A%20%20%3Fe%20dcterms%3AisPartOf%20%3Fred%20%3B%20schema%3AcontainedInPlace%20%3Fbarrio%20%2C%20%3Fcelda%20.%0A%20%20%3Fbarrio%20a%20vocab%3ABarrio%20%3B%20schema%3AcontainedInPlace%20%3Fdistrito%20.%0A%20%20%3Fdistrito%20schema%3AcontainedInPlace%20%3Fciudad%20.%0A%20%20%3Fcelda%20a%20vocab%3ACeldaModelo%20.%0A%20%20%3Fred%20schema%3Aprovider%20%3Fop%20.%0A%20%20%3Fobs%20schema%3AobservationAbout%20%3Fcelda%20%3B%20sosa%3AobservedProperty%20%3Fcontaminante%20%3B%0A%20%20%20%20%20%20%20schema%3AobservationDate%20%222026-11-12T17%3A00%3A00%2B00%3A00%22%5E%5Exsd%3AdateTime%20.%0A%7D%0A">Consulta 04 en Visual graph</a> <a class="ir sec" href="http://localhost:7200/graphs-visualizations?uri=http%3A%2F%2Fexample.org%2Fbcn-kg%2Fdata%2Festacion_00028670e3d01438515caba403ffd680">Solo la estación</a></div>
+    <div class="bloque"><b>A mano</b>Carpeta abierta → <b>04 · Grafo visual</b>. O bien Explore → Visual graph y pegar en Easy graph:<br><code>http://example.org/bcn-kg/data/estacion_00028670e3d01438515caba403ffd680</code></div>
+    <div class="bloque"><b>Vas a ver</b>PL JOANIC con su estado, la red y sus operadores, el barrio → distrito → Barcelona, y la celda con NO₂, PM10 y PM2.5.</div>
+    <div class="decir"><b>Qué decir</b><p>«Es el mismo diagrama del modelo, pero con una estación real. Cada línea que ven es una de las <i>g.add</i> del código. Fíjense en la celda: le llega la estación por un lado y las mediciones de aire por el otro.»</p></div>
+    <p class="ojo">Doble clic en un círculo abre lo que está conectado a él.</p>
+  </div>
+  <figure><img src="capturas/graphdb_grafo.png" alt="Grafo visual de la estación PL JOANIC con todas sus conexiones" loading="lazy"></figure>
+</section>
+
+<!-- Paso 6 -->
+<section class="paso" aria-labelledby="p6">
+  <div>
+    <div class="num">Paso 6 de 9</div>
+    <h3 id="p6">El territorio: barrio → distrito → Barcelona</h3>
+    <div class="bloque"><b>Abrir</b><a class="ir" href="http://localhost:7200/graphs-visualizations?uri=http%3A%2F%2Fexample.org%2Fbcn-kg%2Fdata%2Fdistrito_06">Distrito Gràcia</a></div>
+    <div class="bloque"><b>A mano</b>Explore → Visual graph → pegar <code>http://example.org/bcn-kg/data/distrito_06</code> → Show.</div>
+    <div class="bloque"><b>Vas a ver</b>Gràcia en el centro, sus barrios apuntando a él y la flecha a Barcelona.</div>
+    <div class="decir"><b>Qué decir</b><p>«Es la misma flecha, <i>containedInPlace</i>, en todos los niveles, como Quito en Ecuador en el ejemplo de clase. La estación no apunta directo al distrito porque se deduce de la cadena.»</p></div>
+  </div>
+  <figure><img src="capturas/graphdb_jerarquia.png" alt="Grafo visual del distrito de Gràcia con sus barrios" loading="lazy"></figure>
+</section>
+
+<!-- Paso 7 -->
+<section class="paso" aria-labelledby="p7">
+  <div>
+    <div class="num">Paso 7 de 9</div>
+    <h3 id="p7">«Muéstrame la celda modelo»</h3>
+    <div class="bloque"><b>Abrir</b><a class="ir" href="http://localhost:7200/graphs-visualizations?uri=http%3A%2F%2Fexample.org%2Fbcn-kg%2Fdata%2Fcelda_41.45_2.15">Celda 41.45, 2.15</a></div>
+    <div class="bloque"><b>A mano</b><ol>
+      <li>Menú <b>Explore → Visual graph</b>.</li>
+      <li>En el buscador de <b>Easy graph</b> pegar <code>http://example.org/bcn-kg/data/celda_41.45_2.15</code></li>
+      <li>Pulsar <b>Show</b>.</li>
+      <li><b>Un clic</b> sobre el círculo rojo del centro abre su ficha a la derecha.</li>
+    </ol></div>
+    <div class="bloque"><b>Vas a ver</b>La celda en el centro, las estaciones apuntando a ella y, en la ficha, <code>lat 41.45</code>, <code>long 2.15</code> y la fuente Copernicus.</div>
+    <div class="decir"><b>Qué decir</b><p>«Esta es la celda modelo: un cuadrado de unos 11 km donde Copernicus da un solo valor de aire. Su latitud y longitud son el centro del cuadrado, y con eso armamos el nombre. Las estaciones dicen "estoy en esta celda"; las mediciones, "soy de esta celda".»</p></div>
+    <p class="ojo">Elegimos esta celda porque es la de PL JOANIC: la historia es la misma de los pasos 5 y 8.</p>
+  </div>
+  <div>
+    <figure><img src="capturas/demo_easy_graph.png" alt="Easy graph con la IRI de la celda escrita" loading="lazy"><figcaption>1. Pegar la IRI y pulsar Show.</figcaption></figure>
+    <figure style="margin-top:14px"><img src="capturas/demo_celda.png" alt="Grafo de la celda 41.45, 2.15 con sus estaciones" loading="lazy"><figcaption>2. La celda con las estaciones que contiene.</figcaption></figure>
+    <figure style="margin-top:14px"><img src="capturas/demo_celda_panel.png" alt="Ficha de la celda con tipo CeldaModelo, latitud, longitud y fuente" loading="lazy"><figcaption>3. Un clic en la celda: tipo <code>vocab:CeldaModelo</code>, lat, long y fuente.</figcaption></figure>
+  </div>
+</section>
+
+<!-- Paso 8 -->
+<section class="paso" aria-labelledby="p8">
+  <div>
+    <div class="num">Paso 8 de 9</div>
+    <h3 id="p8">El puente en una consulta</h3>
+    <div class="bloque"><b>Abrir</b><a class="ir" href="http://localhost:7200/sparql?query=PREFIX%20schema%3A%20%3Chttps%3A%2F%2Fschema.org%2F%3E%0APREFIX%20vocab%3A%20%3Chttp%3A%2F%2Fexample.org%2Fbcn-kg%2Fvocab%23%3E%0APREFIX%20data%3A%20%3Chttp%3A%2F%2Fexample.org%2Fbcn-kg%2Fdata%2F%3E%0APREFIX%20sosa%3A%20%3Chttp%3A%2F%2Fwww.w3.org%2Fns%2Fsosa%2F%3E%0APREFIX%20xsd%3A%20%3Chttp%3A%2F%2Fwww.w3.org%2F2001%2FXMLSchema%23%3E%0ASELECT%20%3Festacion%20%3Fbicis%20%3Fcelda%20%3Fno2%20WHERE%20%7B%0A%20%20data%3Aestacion_00028670e3d01438515caba403ffd680%20schema%3Aname%20%3Festacion%20%3B%0A%20%20%20%20%20%20schema%3AcontainedInPlace%20%3Fc%20.%0A%20%20%3Fc%20a%20vocab%3ACeldaModelo%20.%0A%20%20%3Festado%20schema%3AobservationAbout%20data%3Aestacion_00028670e3d01438515caba403ffd680%20%3B%0A%20%20%20%20%20%20vocab%3AbicicletasDisponibles%20%3Fbicis%20.%0A%20%20%3Fmedicion%20schema%3AobservationAbout%20%3Fc%20%3B%0A%20%20%20%20%20%20sosa%3AobservedProperty%20data%3Acontaminante_NO2%20%3B%0A%20%20%20%20%20%20schema%3AobservationDate%20%222026-11-12T17%3A00%3A00%2B00%3A00%22%5E%5Exsd%3AdateTime%20%3B%0A%20%20%20%20%20%20schema%3Avalue%20%3Fno2%20.%0A%20%20BIND%28STRAFTER%28STR%28%3Fc%29%2C%20STR%28data%3A%29%29%20AS%20%3Fcelda%29%0A%7D&amp;execute=true">Ejecutar la consulta del puente</a></div>
+    <div class="bloque"><b>La consulta, en dos líneas</b>
+<pre>?estacion schema:containedInPlace <span class="clave">?celda</span> .   <span class="com"># lado Bicing</span>
+?medicion schema:observationAbout <span class="clave">?celda</span> .   <span class="com"># lado aire</span></pre></div>
+    <div class="bloque"><b>Vas a ver</b>Una fila: PL JOANIC, 1 bici, celda_41.45_2.15, NO₂ 20,5.</div>
+    <div class="decir"><b>Qué decir</b><p>«La misma variable <i>?celda</i> aparece dos veces: así se une la estación con la medición. Si los nombres de celda difirieran en una letra, la consulta devolvería vacío.»</p></div>
+  </div>
+  <figure><img src="capturas/graphdb_puente_joanic.png" alt="Resultado de la consulta del puente: una fila con PL JOANIC y NO2 20,5" loading="lazy"></figure>
+</section>
+
+<!-- Paso 9 -->
+<section class="paso" aria-labelledby="p9">
+  <div>
+    <div class="num">Paso 9 de 9</div>
+    <h3 id="p9">Las tres fuentes unidas, y las respuestas</h3>
+    <div class="bloque"><b>Abrir</b>
+      <a class="ir" href="http://localhost:7200/sparql?query=%23%20Enlace%20de%20las%20tres%20fuentes%3A%20estaciones%20en%20barrio%2C%20en%20celda%20CAMS%20y%20con%20datos%20de%20aire%0A%23%20Las%20estaciones%20%28Fuente%201%29%20se%20conectan%20con%20su%20barrio%20%28Fuente%203%29%20y%20su%20celda%20CAMS%20%28Fuente%202%29%20porque%20usan%20las%20MISMAS%20URIs.%0A%23%20%20%20estaciones_en_barrio%20%20%20%20%20%20esperado%20542%20%28todas%20caen%20dentro%20del%20contorno%20de%20un%20barrio%29%0A%23%20%20%20estaciones_en_celda%20%20%20%20%20%20%20esperado%20542%0A%23%20%20%20estaciones_con_datos_aire%20esperado%20500%20%28las%2042%20de%20la%20celda%2041.45%2C%202.25%20no%20tienen%20punto%20CAMS%20consultado%29%0APREFIX%20schema%3A%20%3Chttps%3A//schema.org/%3E%0APREFIX%20vocab%3A%20%3Chttp%3A//example.org/bcn-kg/vocab%23%3E%0A%0ASELECT%20%28COUNT%28DISTINCT%20%3Festacion%29%20AS%20%3Festaciones%29%0A%20%20%20%20%20%20%20%28COUNT%28DISTINCT%20%3FenBarrio%29%20AS%20%3Festaciones_en_barrio%29%0A%20%20%20%20%20%20%20%28COUNT%28DISTINCT%20%3FenCelda%29%20AS%20%3Festaciones_en_celda%29%0A%20%20%20%20%20%20%20%28COUNT%28DISTINCT%20%3FconAire%29%20AS%20%3Festaciones_con_datos_aire%29%0AWHERE%20%7B%0A%20%20%3Festacion%20a%20vocab%3AEstacionBicicleta%20.%0A%20%20OPTIONAL%20%7B%20%3Festacion%20schema%3AcontainedInPlace%20%3Fbarrio%20.%20%3Fbarrio%20a%20vocab%3ABarrio%20.%20%7D%0A%20%20OPTIONAL%20%7B%20%3Festacion%20schema%3AcontainedInPlace%20%3Fcelda%20.%20%3Fcelda%20a%20vocab%3ACeldaModelo%20.%20%7D%0A%20%20BIND%28IF%28BOUND%28%3Fbarrio%29%2C%20%3Festacion%2C%20%3Fnada%29%20AS%20%3FenBarrio%29%0A%20%20BIND%28IF%28BOUND%28%3Fcelda%29%2C%20%3Festacion%2C%20%3Fnada%29%20AS%20%3FenCelda%29%0A%20%20BIND%28IF%28BOUND%28%3Fcelda%29%20%26%26%20EXISTS%20%7B%20%3Fobs%20schema%3AobservationAbout%20%3Fcelda%20%7D%2C%20%3Festacion%2C%20%3Fnada%29%20AS%20%3FconAire%29%0A%7D%0A&amp;execute=true">05 · Enlace de fuentes</a>
+      <a class="ir" href="http://localhost:7200/sparql?query=%23%20Integraci%C3%B3n%20movilidad%20%2B%20calidad%20del%20aire%3A%20una%20fila%20por%20estaci%C3%B3n%20%28tabla%20de%20evidencia%29%0A%23%20Cada%20fila%3A%20estaci%C3%B3n%20de%20Bicing%2C%20su%20barrio%20y%20distrito%2C%0A%23%20su%20estado%20%28bicicletas%20y%20anclajes%29%20y%20el%20aire%20de%20su%20celda%20CAMS%20a%20la%20hora%20H%20%3D%2012/11/2026%2017%3A00%20UTC%0A%23%20%28hora%20m%C3%A1s%20cercana%20a%20la%20captura%20de%20Bicing%2C%2016%3A30%20UTC%29.%0A%23%20Recorre%20las%20tres%20fuentes%20en%20una%20sola%20consulta%3A%20CityBikes%20%2B%20Open%20Data%20BCN%20%2B%20CAMS.%0A%23%20Resultado%20esperado%3A%20542%20filas%3B%20500%20con%20datos%20de%20aire%20%28las%2042%20de%20la%20celda%2041.45%2C%202.25%20no%20tienen%20punto%20CAMS%29.%0A%23%20Se%20exporta%20a%20E3_rdf/graphdb/integracion_movilidad_aire.csv.%0APREFIX%20schema%3A%20%3Chttps%3A//schema.org/%3E%0APREFIX%20sosa%3A%20%3Chttp%3A//www.w3.org/ns/sosa/%3E%0APREFIX%20vocab%3A%20%3Chttp%3A//example.org/bcn-kg/vocab%23%3E%0APREFIX%20data%3A%20%3Chttp%3A//example.org/bcn-kg/data/%3E%0APREFIX%20xsd%3A%20%3Chttp%3A//www.w3.org/2001/XMLSchema%23%3E%0A%0ASELECT%20%3Festacion%20%3Fbarrio%20%3Fdistrito%20%3Fbicicletas%20%3Fanclajes%20%3Fcelda%20%3Fno2%20%3Fpm10%20%3Fpm25%0AWHERE%20%7B%0A%20%20%3Fe%20a%20vocab%3AEstacionBicicleta%20%3B%20schema%3Aname%20%3Festacion%20%3B%20schema%3AcontainedInPlace%20%3Fb%20%2C%20%3Fc%20.%0A%20%20%3Fb%20a%20vocab%3ABarrio%20%3B%20schema%3Aname%20%3Fbarrio%20%3B%20schema%3AcontainedInPlace%20%3Fd%20.%0A%20%20%3Fd%20schema%3Aname%20%3Fdistrito%20.%0A%20%20%3Fc%20a%20vocab%3ACeldaModelo%20%3B%20schema%3Aname%20%3Fcelda%20.%0A%20%20%3Festado%20schema%3AobservationAbout%20%3Fe%20%3B%20vocab%3AbicicletasDisponibles%20%3Fbicicletas%20%3B%20vocab%3AanclajesLibres%20%3Fanclajes%20.%0A%20%20OPTIONAL%20%7B%20%3Fo1%20schema%3AobservationAbout%20%3Fc%20%3B%20sosa%3AobservedProperty%20data%3Acontaminante_NO2%20%3B%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20schema%3AobservationDate%20%222026-11-12T17%3A00%3A00%2B00%3A00%22%5E%5Exsd%3AdateTime%20%3B%20schema%3Avalue%20%3Fno2%20.%20%7D%0A%20%20OPTIONAL%20%7B%20%3Fo2%20schema%3AobservationAbout%20%3Fc%20%3B%20sosa%3AobservedProperty%20data%3Acontaminante_PM10%20%3B%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20schema%3AobservationDate%20%222026-11-12T17%3A00%3A00%2B00%3A00%22%5E%5Exsd%3AdateTime%20%3B%20schema%3Avalue%20%3Fpm10%20.%20%7D%0A%20%20OPTIONAL%20%7B%20%3Fo3%20schema%3AobservationAbout%20%3Fc%20%3B%20sosa%3AobservedProperty%20data%3Acontaminante_PM2_5%20%3B%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20schema%3AobservationDate%20%222026-11-12T17%3A00%3A00%2B00%3A00%22%5E%5Exsd%3AdateTime%20%3B%20schema%3Avalue%20%3Fpm25%20.%20%7D%0A%7D%0AORDER%20BY%20%3Fdistrito%20%3Fbarrio%20%3Festacion%0A&amp;execute=true">06 · Tabla integrada</a>
+      <a class="ir sec" href="http://localhost:7200/sparql?query=%23%20PC11%20%C2%B7%20%5BIntegrada%5D%20%C2%BFQu%C3%A9%20estaciones%20con%205%20o%20m%C3%A1s%20bicicletas%20est%C3%A1n%20en%20celdas%20con%20NO2%20%3C%3D%2025%20%C2%B5g/m%C2%B3%20a%20la%20hora%20H%3F%0A%23%20H%20%3D%20%222026-11-12T17%3A00%3A00%2B00%3A00%22%5E%5Exsd%3AdateTime%20%28hora%20m%C3%A1s%20cercana%20a%20la%20captura%20de%20Bicing%29.%0APREFIX%20schema%3A%20%3Chttps%3A//schema.org/%3E%0APREFIX%20sosa%3A%20%3Chttp%3A//www.w3.org/ns/sosa/%3E%0APREFIX%20vocab%3A%20%3Chttp%3A//example.org/bcn-kg/vocab%23%3E%0APREFIX%20data%3A%20%3Chttp%3A//example.org/bcn-kg/data/%3E%0APREFIX%20xsd%3A%20%3Chttp%3A//www.w3.org/2001/XMLSchema%23%3E%0A%0ASELECT%20%3Festacion%20%3Fnombre%20%3Fbicicletas%20%3Fcelda%20%3Fno2%20WHERE%20%7B%0A%20%20%3Festado%20schema%3AobservationAbout%20%3Fe%20%3B%20vocab%3AbicicletasDisponibles%20%3Fbicicletas%20.%0A%20%20FILTER%28%3Fbicicletas%20%3E%3D%205%29%0A%20%20%3Fe%20schema%3Aname%20%3Fnombre%20%3B%20schema%3AcontainedInPlace%20%3Fc%20.%0A%20%20%3Fo%20schema%3AobservationAbout%20%3Fc%20%3B%20sosa%3AobservedProperty%20data%3Acontaminante_NO2%20%3B%0A%20%20%20%20%20schema%3AobservationDate%20%222026-11-12T17%3A00%3A00%2B00%3A00%22%5E%5Exsd%3AdateTime%20%3B%20schema%3Avalue%20%3Fno2%20.%0A%20%20FILTER%28%3Fno2%20%3C%3D%2025%29%0A%20%20BIND%28STRAFTER%28STR%28%3Fe%29%2C%20STR%28data%3A%29%29%20AS%20%3Festacion%29%20BIND%28STRAFTER%28STR%28%3Fc%29%2C%20STR%28data%3A%29%29%20AS%20%3Fcelda%29%0A%7D%20ORDER%20BY%20DESC%28%3Fbicicletas%29%20%3Fnombre%0A&amp;execute=true">PC11</a>
+      <a class="ir sec" href="http://localhost:7200/sparql?query=%23%20PC14%20%C2%B7%20%5BIntegrada%5D%20%C2%BFQu%C3%A9%20estaciones%20est%C3%A1n%20en%20la%20celda%20con%20el%20NO2%20m%C3%A1s%20alto%20a%20la%20hora%20H%3F%0A%23%20H%20%3D%20%222026-11-12T17%3A00%3A00%2B00%3A00%22%5E%5Exsd%3AdateTime%20%28%C3%BAltima%20lectura%20disponible%20al%20momento%20de%20la%20captura%20de%20Bicing%29.%0APREFIX%20schema%3A%20%3Chttps%3A//schema.org/%3E%0APREFIX%20sosa%3A%20%3Chttp%3A//www.w3.org/ns/sosa/%3E%0APREFIX%20data%3A%20%3Chttp%3A//example.org/bcn-kg/data/%3E%0APREFIX%20xsd%3A%20%3Chttp%3A//www.w3.org/2001/XMLSchema%23%3E%0A%0ASELECT%20%3Fcelda%20%3Fno2%20%28COUNT%28%3Fe%29%20AS%20%3Festaciones%29%20WHERE%20%7B%0A%20%20%7B%0A%20%20%20%20SELECT%20%3Fc%20%3Fno2%20WHERE%20%7B%0A%20%20%20%20%20%20%3Fo%20schema%3AobservationAbout%20%3Fc%20%3B%20sosa%3AobservedProperty%20data%3Acontaminante_NO2%20%3B%0A%20%20%20%20%20%20%20%20%20schema%3AobservationDate%20%222026-11-12T17%3A00%3A00%2B00%3A00%22%5E%5Exsd%3AdateTime%20%3B%20schema%3Avalue%20%3Fno2%20.%0A%20%20%20%20%7D%20ORDER%20BY%20DESC%28%3Fno2%29%20LIMIT%201%0A%20%20%7D%0A%20%20%3Fe%20schema%3AcontainedInPlace%20%3Fc%20.%0A%20%20BIND%28STRAFTER%28STR%28%3Fc%29%2C%20STR%28data%3A%29%29%20AS%20%3Fcelda%29%0A%7D%20GROUP%20BY%20%3Fcelda%20%3Fno2%0A&amp;execute=true">PC14</a>
+    </div>
+    <div class="bloque"><b>Vas a ver</b><ul>
+      <li><b>05:</b> 542 estaciones · 542 con barrio · 542 con celda · 500 con datos de aire.</li>
+      <li><b>06:</b> 542 filas, una por estación, con barrio, distrito, bicis y aire.</li>
+      <li><b>PC11:</b> 183 estaciones con 5 o más bicis y NO₂ ≤ 25.</li>
+      <li><b>PC14:</b> la celda con más NO₂ es 41.45, 2.15 (20,5) y tiene 193 estaciones.</li>
+    </ul></div>
+    <div class="decir"><b>Qué decir</b><p>«Las 542 estaciones llegan a un barrio y a una celda. 500 tienen dato de aire; las 42 restantes caen en una celda donde no capturamos ningún punto de CAMS. Con eso respondemos preguntas que ninguna fuente sola podía responder.»</p></div>
+    <p class="ojo">La 06 puede tardar unos segundos la primera vez.</p>
+  </div>
+  <figure><img src="capturas/graphdb_integracion.png" alt="Resultado de la consulta 06: tabla de estaciones con barrio, distrito, bicis y aire" loading="lazy"></figure>
+</section>
+
+
+<!-- Extra -->
+<section class="paso" aria-labelledby="p10">
+  <div>
+    <div class="num">Extra</div>
+    <h3 id="p10">La ficha de un nodo: todas sus tripletas en tabla</h3>
+    <div class="bloque"><b>Abrir</b><a class="ir" href="http://localhost:7200/resource?uri=http%3A%2F%2Fexample.org%2Fbcn-kg%2Fdata%2Festacion_00028670e3d01438515caba403ffd680">Ficha de PL JOANIC</a> <a class="ir sec" href="http://localhost:7200/resource?uri=http%3A%2F%2Fexample.org%2Fbcn-kg%2Fdata%2Fcelda_41.45_2.15">Ficha de la celda</a></div>
+    <div class="bloque"><b>A mano, dos caminos</b><ol>
+      <li>En <b>Visual graph</b>, un clic en un círculo abre su panel a la derecha. Clic en el <b>título subrayado</b> del panel (por ejemplo «Celda CAMS 41.45, 2.15»).</li>
+      <li>En el resultado de cualquier consulta SPARQL, clic en una URI (por ejemplo una estación de la consulta 06).</li>
+    </ol></div>
+    <div class="bloque"><b>Vas a ver</b>La pantalla <b>Resource</b> con cuatro columnas: subject, predicate, object y context. Las pestañas de arriba cambian el punto de vista:<ul>
+      <li><b>subject</b>: lo que el nodo dice de sí mismo (nombre, lat, long, barrio, celda…).</li>
+      <li><b>object</b>: quién apunta a este nodo. En la estación aparece su estado con <code>observationAbout</code>; en la celda aparecen las estaciones y las mediciones.</li>
+      <li><b>context</b>: en qué grafo está guardada cada tripleta. Siempre <code>graph/bcn-kg</code>.</li>
+    </ul></div>
+    <div class="decir"><b>Qué decir</b><p>«Esta es la misma estación, pero como tabla: cada fila es una tripleta, sujeto, predicado y objeto, exactamente las que escribió el script. Las filas 7 y 8 son las dos ubicaciones: el barrio 31 y la celda 41.45, 2.15. La columna context muestra que todo está en un solo grafo.»</p></div>
+    <p class="ojo">Con la celda, la pestaña <b>object</b> muestra el puente completo: le llegan estaciones (<code>containedInPlace</code>) y mediciones (<code>observationAbout</code>).</p>
+  </div>
+  <div>
+    <figure><img src="capturas/demo_ficha_estacion.png" alt="Pantalla Resource de PL JOANIC con sus tripletas como sujeto" loading="lazy"><figcaption>Pestaña subject: lo que la estación dice de sí misma.</figcaption></figure>
+    <figure style="margin-top:14px"><img src="capturas/demo_ficha_object.png" alt="Pestaña object de PL JOANIC: su estado apunta a ella" loading="lazy"><figcaption>Pestaña object: quién apunta a la estación.</figcaption></figure>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<h2 id="preguntas">Si te preguntan</h2>
+<details><summary>¿Dónde se hace la conexión entre bicis y aire?</summary>
+  <p>En dos líneas de <code>generar_rdf.py</code>: la 219 (estación → celda, en <code>bicing.ttl</code>) y la 294 (medición → celda, en <code>calidad_aire.ttl</code>). Las dos usan <code>uri_celda()</code>, así que el nombre es idéntico y en GraphDB es un solo nodo.</p></details>
+<details><summary>¿Cómo sabés que la URI de la celda sale igual en las dos fuentes?</summary>
+  <p>Porque no se escribe a mano: se calcula con la misma función a partir de la ubicación. Y se comprueba en GraphDB con la consulta 05: las 542 estaciones llegan a una celda, y 500 de esas celdas tienen mediciones.</p></details>
+<details><summary>¿Por qué no poner el NO₂ directo en la estación?</summary>
+  <p>Porque no se midió ahí: es el valor de todo el cuadrado. Se repetiría el mismo dato en cientos de estaciones. La propiedad <code>distanciaACeldaModeloKm</code> dice qué tan cerca del centro de la celda está cada estación.</p></details>
+<details><summary>¿Por qué el estado de la estación es una observación aparte?</summary>
+  <p>Porque cambia cada minuto. Si las bicis estuvieran dentro de la estación, cada captura borraría la anterior. Como observación con fecha, se pueden guardar muchas capturas de la misma estación.</p></details>
+<details><summary>¿Por qué hay filas en la consulta 01 que ustedes no cargaron?</summary>
+  <p>Son superclases inferidas. En <code>vocab.ttl</code> dijimos, por ejemplo, que Barrio y Distrito son <code>schema:AdministrativeArea</code>; GraphDB lo deduce y cuenta 83 (73 + 10).</p></details>
+<details><summary>¿Qué es example.org? ¿Por qué el enlace no abre una página?</summary>
+  <p>Es un dominio reservado para ejemplos. La URI es un identificador, como una cédula, no una página web. Dentro de GraphDB, en cambio, el clic abre la ficha del nodo.</p></details>
+<details><summary>¿Por qué un solo grafo y no uno por fuente?</summary>
+  <p>Para que todo esté junto y se vea conectado, como pidió la revisión. Las URIs de datos comparten el mismo espacio de nombres (<code>http://example.org/bcn-kg/data/</code>), así que al cargar todo en <code>graph/bcn-kg</code> los nodos comunes se unen.</p></details>
+
+<p style="margin-top:40px"><a class="ir sec" href="preguntas.html">Todas las preguntas para estudiar</a> <a class="ir sec" href="exposicion.html">Volver a la exposición</a> <a class="ir sec" href="archivos/index.html">Todos los archivos</a></p>
+</main>
+</body>
+</html>
