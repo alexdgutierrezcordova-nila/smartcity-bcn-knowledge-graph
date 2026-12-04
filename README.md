@@ -110,7 +110,7 @@ Después abrir en el navegador (doble clic en el archivo):
 | Archivo | Para qué |
 |---|---|
 | `E3_rdf/informe/exposicion.html` | Las diapositivas. Flechas ← → para avanzar; los botones «Ejecutar en GraphDB» abren cada pantalla. |
-| `E3_rdf/informe/guion_demo.html` | Guion de la demo: esquema, código que crea cada flecha y qué abrir, tocar y decir en GraphDB. |
+| `E3_rdf/informe/guion_demo.html` | Guion de la demo: esquema, código que crea cada flecha y qué abrir y tocar en GraphDB. |
 | `E3_rdf/informe/preguntas.html` | Preguntas probables con su respuesta, para estudiar. |
 | `E3_rdf/informe/practica.html` | Taller interactivo para practicar desde cero (consulta GraphDB en vivo). |
 

@@ -86,9 +86,6 @@
   .bloque { margin: 10px 0; }
   .bloque > b { display: block; font: 700 15px var(--cond); color: var(--tinta-suave); margin-bottom: 2px; }
   .bloque ol, .bloque ul { margin: 0; padding-left: 20px; }
-  .decir { background: var(--puente-f); border-left: 4px solid var(--puente); border-radius: 0 8px 8px 0; padding: 12px 16px; margin: 12px 0; }
-  .decir b { color: var(--puente-t); font-family: var(--cond); }
-  .decir p { margin: 4px 0 0; }
   .ojo { font-size: 15px; color: var(--tinta-suave); }
 
   /* Preguntas */
@@ -121,7 +118,7 @@
 
 <header class="portada">
   <h1>Del esquema al grafo en GraphDB</h1>
-  <p class="entrada">Guion para la demo: qué se dibujó en el modelo, qué línea de Python crea cada flecha, cómo llegó eso a GraphDB y qué abrir, qué tocar y qué decir en cada pantalla.</p>
+  <p class="entrada">Guion para la demo: qué se dibujó en el modelo, qué línea de Python crea cada flecha, cómo llegó eso a GraphDB y qué abrir y qué tocar en cada pantalla.</p>
   <div class="recorrido" aria-label="Recorrido de la demo">
     <div class="c1"><b>1. Esquema</b><span>cajas y flechas del modelo</span></div>
     <div class="c2"><b>2. Código</b><span>cada flecha es un <code>g.add(...)</code></span></div>
@@ -169,9 +166,6 @@
   </tbody>
 </table>
 
-<div class="decir"><b>Qué decir</b>
-  <p>«La estación está en el centro. Lo que cambia, como las bicis disponibles, lo separamos como observación con fecha. La ubicación la resolvemos siempre con la misma flecha, <i>containedInPlace</i>: la estación está en un barrio, el barrio en un distrito, el distrito en Barcelona. Y la estación también está en una celda de Copernicus. Esa celda es lo que nos permite cruzar bicis con aire.»</p>
-</div>
 <p><a class="ir sec" href="archivos/vocab.ttl.html">Ver vocab.ttl (las palabras propias)</a> <a class="ir sec" href="archivos/mapeo_campos.csv.html">Ver mapeo de campos</a></p>
 
 <!-- ============================================================ -->
@@ -248,9 +242,6 @@
   <div class="ttl">data:obs_celda_41.45_2.15_…_NO2 schema:value "20.5"^^xsd:decimal .</div>
 </div>
 
-<div class="decir"><b>Qué decir</b>
-  <p>«Cada flecha del diagrama es una línea <i>g.add</i> en el script. Las dos flechas doradas son el puente: una está en el código de Bicing y la otra en el de calidad del aire, en archivos distintos. Las dos llaman a la misma función, <i>uri_celda</i>, así que escriben exactamente el mismo nombre de celda. Cuando GraphDB carga los dos archivos, ese nombre es un único nodo y las dos fuentes quedan conectadas.»</p>
-</div>
 
 <!-- ============================================================ -->
 <h2 id="carga">3. Del código a GraphDB</h2>
@@ -281,7 +272,7 @@ uv run --no-project python E3_rdf/scripts/cargar_graphdb.py</pre>
 
 <!-- ============================================================ -->
 <h2 id="demo">4. La demo, paso a paso</h2>
-<p class="entrada">Cada paso dice dónde ir, qué tocar, qué vas a ver y qué decir. El botón azul abre la pantalla ya lista; los pasos escritos sirven para hacerlo a mano si te lo piden.</p>
+<p class="entrada">Cada paso dice dónde ir, qué tocar y qué vas a ver. El botón azul abre la pantalla ya lista; los pasos escritos sirven para hacerlo a mano si te lo piden.</p>
 
 <!-- Paso 1 -->
 <section class="paso" aria-labelledby="p1">
@@ -291,7 +282,6 @@ uv run --no-project python E3_rdf/scripts/cargar_graphdb.py</pre>
     <div class="bloque"><b>Abrir</b><a class="ir" href="http://localhost:7200/repository">Repositories</a></div>
     <div class="bloque"><b>A mano</b><ol><li>Menú <b>Setup → Repositories</b>.</li></ol></div>
     <div class="bloque"><b>Vas a ver</b>El repositorio <code>bcn-kg</code> con el ruleset <code>rdfsplus-optimized</code>.</div>
-    <div class="decir"><b>Qué decir</b><p>«Este es el repositorio que crea nuestro script de carga. Usa inferencia RDFS: si decimos que una estación es un tipo de CivicStructure, GraphDB lo deduce solo para las 542.»</p></div>
   </div>
   <figure><img src="capturas/graphdb_repositorio.png" alt="Pantalla Repositories con bcn-kg" loading="lazy"></figure>
 </section>
@@ -304,7 +294,6 @@ uv run --no-project python E3_rdf/scripts/cargar_graphdb.py</pre>
     <div class="bloque"><b>Abrir</b><a class="ir" href="http://localhost:7200/graphs">Graphs overview</a></div>
     <div class="bloque"><b>A mano</b><ol><li>Menú <b>Explore → Graphs overview</b>.</li></ol></div>
     <div class="bloque"><b>Vas a ver</b>Dos filas: <i>The default graph</i> y <code>graph/bcn-kg</code>.</div>
-    <div class="decir"><b>Qué decir</b><p>«Cargamos las tres fuentes en un único grafo, <i>bcn-kg</i>, para que se puedan conectar. El <i>default graph</i> solo guarda lo que GraphDB deduce por inferencia.»</p></div>
     <p class="ojo">No toques «Clear repository».</p>
   </div>
   <figure><img src="capturas/graphdb_importacion.png" alt="Graphs overview con el grafo bcn-kg" loading="lazy"></figure>
@@ -321,7 +310,6 @@ uv run --no-project python E3_rdf/scripts/cargar_graphdb.py</pre>
       <li>Se abre la lista: 01 a 07 y PC01 a PC15. Elegir <b>02 · Total de tripletas</b> y pulsar <b>Run</b>.</li>
     </ol></div>
     <div class="bloque"><b>Vas a ver</b><b style="display:inline;color:var(--tinta)">13 874</b> tripletas.</div>
-    <div class="decir"><b>Qué decir</b><p>«Son todas las frases sujeto–predicado–objeto que cargamos: 13 815 de datos y 59 del vocabulario.»</p></div>
   </div>
   <figure><img src="capturas/demo_consultas_guardadas.png" alt="Editor SPARQL con la lista de consultas guardadas desplegada" loading="lazy"><figcaption>La carpeta abierta despliega las consultas guardadas.</figcaption></figure>
 </section>
@@ -334,7 +322,6 @@ uv run --no-project python E3_rdf/scripts/cargar_graphdb.py</pre>
     <div class="bloque"><b>Abrir</b><a class="ir" href="http://localhost:7200/sparql?query=%23%20Total%20de%20nodos%20%28instancias%29%20por%20clase%20en%20el%20repositorio%20GraphDB%0APREFIX%20data%3A%20%3Chttp%3A//example.org/bcn-kg/data/%3E%0A%0ASELECT%20%3Fclase%20%28COUNT%28DISTINCT%20%3Fs%29%20AS%20%3Fnodos%29%0AWHERE%20%7B%0A%20%20%3Fs%20a%20%3Fclase%20.%0A%20%20FILTER%28STRSTARTS%28STR%28%3Fs%29%2C%20STR%28data%3A%29%29%29%0A%7D%0AGROUP%20BY%20%3Fclase%0AORDER%20BY%20DESC%28%3Fnodos%29%20%3Fclase%0A&amp;execute=true">Consulta 01</a> <a class="ir sec" href="archivos/01_nodos_por_clase.rq.html">ver el código</a></div>
     <div class="bloque"><b>A mano</b>Carpeta abierta → <b>01 · Total de nodos por clase</b> → Run.</div>
     <div class="bloque"><b>Vas a ver</b>974 Observation, 542 EstacionBicicleta, 73 Barrio, 10 Distrito, 4 CeldaModelo…</div>
-    <div class="decir"><b>Qué decir</b><p>«La consulta pasa lista: cuenta cuántas cosas hay de cada caja. Las 974 observaciones son 542 estados de Bicing más 432 mediciones de aire, con la misma clase. Filas como AdministrativeArea, 83, son 73 barrios más 10 distritos: las deduce GraphDB.»</p></div>
   </div>
   <figure><img src="capturas/graphdb_nodos_por_clase.png" alt="Resultado de la consulta 01" loading="lazy"></figure>
 </section>
@@ -347,7 +334,6 @@ uv run --no-project python E3_rdf/scripts/cargar_graphdb.py</pre>
     <div class="bloque"><b>Abrir</b><a class="ir" href="http://localhost:7200/graphs-visualizations?query=%23%20Grafo%20visual%3A%20una%20estaci%C3%B3n%20con%20todas%20sus%20conexiones%20%28abrir%20en%20Visual%20graph%29%0A%23%20Movilidad%3A%20%20%20Estado%20%28schema%3AObservation%29%20%E2%86%92%20Estaci%C3%B3n%20%E2%86%92%20Red%20Bicing%20%E2%86%92%20Operadores%0A%23%20Territorio%3A%20%20Estaci%C3%B3n%20%E2%86%92%20Barrio%20%E2%86%92%20Distrito%20%E2%86%92%20Barcelona%20%20%20%20%20%20%20%20%20%20%28schema%3AcontainedInPlace%29%0A%23%20Aire%3A%20%20%20%20%20%20%20%20Estaci%C3%B3n%20%E2%86%92%20Celda%20CAMS%20%E2%86%90%20Mediciones%20de%20NO2/PM10/PM2.5%20a%20la%20hora%20H%20%28schema%3AobservationAbout%29%0APREFIX%20schema%3A%20%3Chttps%3A//schema.org/%3E%0APREFIX%20sosa%3A%20%3Chttp%3A//www.w3.org/ns/sosa/%3E%0APREFIX%20dcterms%3A%20%3Chttp%3A//purl.org/dc/terms/%3E%0APREFIX%20vocab%3A%20%3Chttp%3A//example.org/bcn-kg/vocab%23%3E%0APREFIX%20xsd%3A%20%3Chttp%3A//www.w3.org/2001/XMLSchema%23%3E%0A%0ACONSTRUCT%20%7B%0A%20%20%3Festado%20schema%3AobservationAbout%20%3Fe%20.%0A%20%20%3Fe%20dcterms%3AisPartOf%20%3Fred%20%3B%20schema%3AcontainedInPlace%20%3Fbarrio%20%2C%20%3Fcelda%20.%0A%20%20%3Fred%20schema%3Aprovider%20%3Fop%20.%0A%20%20%3Fbarrio%20schema%3AcontainedInPlace%20%3Fdistrito%20.%0A%20%20%3Fdistrito%20schema%3AcontainedInPlace%20%3Fciudad%20.%0A%20%20%3Fobs%20schema%3AobservationAbout%20%3Fcelda%20%3B%20sosa%3AobservedProperty%20%3Fcontaminante%20.%0A%7D%0AWHERE%20%7B%0A%20%20%7B%20SELECT%20%3Fe%20WHERE%20%7B%0A%20%20%20%20%20%20%3Fe%20a%20vocab%3AEstacionBicicleta%20%3B%20schema%3AcontainedInPlace%20%3Fc%20.%0A%20%20%20%20%20%20%3Fc%20a%20vocab%3ACeldaModelo%20.%0A%20%20%20%20%20%20FILTER%20EXISTS%20%7B%20%3Fo%20schema%3AobservationAbout%20%3Fc%20%7D%0A%20%20%20%20%7D%20ORDER%20BY%20%3Fe%20LIMIT%201%20%7D%0A%20%20%3Festado%20schema%3AobservationAbout%20%3Fe%20.%0A%20%20%3Fe%20dcterms%3AisPartOf%20%3Fred%20%3B%20schema%3AcontainedInPlace%20%3Fbarrio%20%2C%20%3Fcelda%20.%0A%20%20%3Fbarrio%20a%20vocab%3ABarrio%20%3B%20schema%3AcontainedInPlace%20%3Fdistrito%20.%0A%20%20%3Fdistrito%20schema%3AcontainedInPlace%20%3Fciudad%20.%0A%20%20%3Fcelda%20a%20vocab%3ACeldaModelo%20.%0A%20%20%3Fred%20schema%3Aprovider%20%3Fop%20.%0A%20%20%3Fobs%20schema%3AobservationAbout%20%3Fcelda%20%3B%20sosa%3AobservedProperty%20%3Fcontaminante%20%3B%0A%20%20%20%20%20%20%20schema%3AobservationDate%20%222026-11-12T17%3A00%3A00%2B00%3A00%22%5E%5Exsd%3AdateTime%20.%0A%7D%0A">Consulta 04 en Visual graph</a> <a class="ir sec" href="http://localhost:7200/graphs-visualizations?uri=http%3A%2F%2Fexample.org%2Fbcn-kg%2Fdata%2Festacion_00028670e3d01438515caba403ffd680">Solo la estación</a></div>
     <div class="bloque"><b>A mano</b>Carpeta abierta → <b>04 · Grafo visual</b>. O bien Explore → Visual graph y pegar en Easy graph:<br><code>http://example.org/bcn-kg/data/estacion_00028670e3d01438515caba403ffd680</code></div>
     <div class="bloque"><b>Vas a ver</b>PL JOANIC con su estado, la red y sus operadores, el barrio → distrito → Barcelona, y la celda con NO₂, PM10 y PM2.5.</div>
-    <div class="decir"><b>Qué decir</b><p>«Es el mismo diagrama del modelo, pero con una estación real. Cada línea que ven es una de las <i>g.add</i> del código. Fíjense en la celda: le llega la estación por un lado y las mediciones de aire por el otro.»</p></div>
     <p class="ojo">Doble clic en un círculo abre lo que está conectado a él.</p>
   </div>
   <figure><img src="capturas/graphdb_grafo.png" alt="Grafo visual de la estación PL JOANIC con todas sus conexiones" loading="lazy"></figure>
@@ -361,7 +347,6 @@ uv run --no-project python E3_rdf/scripts/cargar_graphdb.py</pre>
     <div class="bloque"><b>Abrir</b><a class="ir" href="http://localhost:7200/graphs-visualizations?uri=http%3A%2F%2Fexample.org%2Fbcn-kg%2Fdata%2Fdistrito_06">Distrito Gràcia</a></div>
     <div class="bloque"><b>A mano</b>Explore → Visual graph → pegar <code>http://example.org/bcn-kg/data/distrito_06</code> → Show.</div>
     <div class="bloque"><b>Vas a ver</b>Gràcia en el centro, sus barrios apuntando a él y la flecha a Barcelona.</div>
-    <div class="decir"><b>Qué decir</b><p>«Es la misma flecha, <i>containedInPlace</i>, en todos los niveles, como Quito en Ecuador en el ejemplo de clase. La estación no apunta directo al distrito porque se deduce de la cadena.»</p></div>
   </div>
   <figure><img src="capturas/graphdb_jerarquia.png" alt="Grafo visual del distrito de Gràcia con sus barrios" loading="lazy"></figure>
 </section>
@@ -379,7 +364,6 @@ uv run --no-project python E3_rdf/scripts/cargar_graphdb.py</pre>
       <li><b>Un clic</b> sobre el círculo rojo del centro abre su ficha a la derecha.</li>
     </ol></div>
     <div class="bloque"><b>Vas a ver</b>La celda en el centro, las estaciones apuntando a ella y, en la ficha, <code>lat 41.45</code>, <code>long 2.15</code> y la fuente Copernicus.</div>
-    <div class="decir"><b>Qué decir</b><p>«Esta es la celda modelo: un cuadrado de unos 11 km donde Copernicus da un solo valor de aire. Su latitud y longitud son el centro del cuadrado, y con eso armamos el nombre. Las estaciones dicen "estoy en esta celda"; las mediciones, "soy de esta celda".»</p></div>
     <p class="ojo">Elegimos esta celda porque es la de PL JOANIC: la historia es la misma de los pasos 5 y 8.</p>
   </div>
   <div>
@@ -399,7 +383,6 @@ uv run --no-project python E3_rdf/scripts/cargar_graphdb.py</pre>
 <pre>?estacion schema:containedInPlace <span class="clave">?celda</span> .   <span class="com"># lado Bicing</span>
 ?medicion schema:observationAbout <span class="clave">?celda</span> .   <span class="com"># lado aire</span></pre></div>
     <div class="bloque"><b>Vas a ver</b>Una fila: PL JOANIC, 1 bici, celda_41.45_2.15, NO₂ 20,5.</div>
-    <div class="decir"><b>Qué decir</b><p>«La misma variable <i>?celda</i> aparece dos veces: así se une la estación con la medición. Si los nombres de celda difirieran en una letra, la consulta devolvería vacío.»</p></div>
   </div>
   <figure><img src="capturas/graphdb_puente_joanic.png" alt="Resultado de la consulta del puente: una fila con PL JOANIC y NO2 20,5" loading="lazy"></figure>
 </section>
@@ -421,7 +404,6 @@ uv run --no-project python E3_rdf/scripts/cargar_graphdb.py</pre>
       <li><b>PC11:</b> 183 estaciones con 5 o más bicis y NO₂ ≤ 25.</li>
       <li><b>PC14:</b> la celda con más NO₂ es 41.45, 2.15 (20,5) y tiene 193 estaciones.</li>
     </ul></div>
-    <div class="decir"><b>Qué decir</b><p>«Las 542 estaciones llegan a un barrio y a una celda. 500 tienen dato de aire; las 42 restantes caen en una celda donde no capturamos ningún punto de CAMS. Con eso respondemos preguntas que ninguna fuente sola podía responder.»</p></div>
     <p class="ojo">La 06 puede tardar unos segundos la primera vez.</p>
   </div>
   <figure><img src="capturas/graphdb_integracion.png" alt="Resultado de la consulta 06: tabla de estaciones con barrio, distrito, bicis y aire" loading="lazy"></figure>
@@ -443,7 +425,6 @@ uv run --no-project python E3_rdf/scripts/cargar_graphdb.py</pre>
       <li><b>object</b>: quién apunta a este nodo. En la estación aparece su estado con <code>observationAbout</code>; en la celda aparecen las estaciones y las mediciones.</li>
       <li><b>context</b>: en qué grafo está guardada cada tripleta. Siempre <code>graph/bcn-kg</code>.</li>
     </ul></div>
-    <div class="decir"><b>Qué decir</b><p>«Esta es la misma estación, pero como tabla: cada fila es una tripleta, sujeto, predicado y objeto, exactamente las que escribió el script. Las filas 7 y 8 son las dos ubicaciones: el barrio 31 y la celda 41.45, 2.15. La columna context muestra que todo está en un solo grafo.»</p></div>
     <p class="ojo">Con la celda, la pestaña <b>object</b> muestra el puente completo: le llegan estaciones (<code>containedInPlace</code>) y mediciones (<code>observationAbout</code>).</p>
   </div>
   <div>

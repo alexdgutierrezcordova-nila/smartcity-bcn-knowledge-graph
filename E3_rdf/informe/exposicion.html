@@ -101,6 +101,15 @@
   td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
 
   .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 44px; align-items: start; }
+  .error-celda { margin: 0; padding-left: 1.3em; display: grid; gap: .7em; }
+  .error-celda li::marker { font-family: var(--cond); font-weight: 700; color: var(--puente-t); }
+  .error-celda li.cifra-celda { list-style: none; margin-left: -1.3em; }
+  .rejilla { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 3px; background: var(--puente); border: 3px solid var(--puente); border-radius: 8px; overflow: hidden; }
+  .rejilla .celda { background: var(--puente-f); padding: 16px; display: flex; flex-direction: column; gap: 2px; font-size: .9em; }
+  .rejilla .celda b { font: 700 clamp(30px, 3vw, 46px)/1 var(--cond); margin-top: 6px; }
+  .rejilla .celda small { color: var(--tinta-suave); }
+  .rejilla .vacia { background: #fff; }
+  .rejilla figcaption { grid-column: 1 / -1; background: #fff; padding: 10px 14px; font-size: .85em; color: var(--tinta-suave); }
   .cifra-celda { display: flex; align-items: baseline; gap: 18px; margin: .4em 0 .8em; font-family: var(--cond); }
   .cifra-celda b { font-size: clamp(48px, 5vw, 80px); line-height: 1; }
   .cifra-celda s { color: #b04545; font-size: clamp(32px, 3vw, 48px); }
@@ -384,29 +393,25 @@
   <div class="ancho">
     <div class="paso">Parte 2 · Lo que hicimos · Entregable 2</div>
     <h2>Limpiar antes de conectar</h2>
+    <p>Capturamos las tres APIs, guardamos la respuesta cruda y la limpiamos hasta tener <b>11 CSV definitivos</b>
+      (542 estaciones, 432 mediciones de aire, 73 barrios, 10 distritos…). Al revisar encontramos un error propio con las celdas de aire.</p>
     <div class="dos">
-      <div>
-        <p>Capturamos las tres APIs, guardamos la respuesta cruda y la limpiamos hasta tener <b>11 CSV definitivos</b>
-          (542 estaciones, 432 mediciones de aire, 73 barrios, 10 distritos…).</p>
-        <p>Al revisar encontramos un error propio: identificábamos la celda CAMS por la coordenada redondeada y eso
-          <b>mezclaba celdas distintas</b>.</p>
-        <div class="cifra-celda"><s>2 celdas</s> <b>4 celdas</b></div>
-        <p>Con 4 celdas correctas, cada medición queda en su lugar y cada estación cae en la celda que le corresponde.</p>
-      </div>
-      <div>
-        <h3>Correcciones de la revisión</h3>
-        <table>
-          <thead><tr><th>Observación</th><th>Qué hicimos</th></tr></thead>
-          <tbody>
-            <tr><td>Todo debe estar junto para conectarse</td><td>Un solo grafo en GraphDB, <span class="uri">graph/bcn-kg</span></td></tr>
-            <tr><td>¿Dónde está el «centroide»?</td><td>Se renombró a <span class="uri">distanciaACeldaModeloKm</span>, el mismo nombre que la clase</td></tr>
-            <tr><td>Lo dinámico es una observación</td><td>Estado de estación y medición de aire son <span class="uri">schema:Observation</span></td></tr>
-            <tr><td>Reutilizar vocabularios</td><td>schema.org, SOSA y Dublin Core; sin relaciones inventadas</td></tr>
-            <tr><td>Fuente CAMS constante</td><td>Se indica una vez por celda con <span class="uri">dcterms:source</span></td></tr>
-            <tr><td>¿Las URIs coinciden siempre?</td><td>Se generan igual en todas las fuentes; la consulta 05 lo comprueba</td></tr>
-          </tbody>
-        </table>
-      </div>
+      <ol class="error-celda">
+        <li><b>Qué pasó.</b> Pedimos el aire en 6 puntos de Barcelona. Open-Meteo respondió 5 de ellos con la misma coordenada
+          redondeada, <span class="uri">41.4, 2.2</span>, aunque los datos de aire eran distintos.</li>
+        <li><b>Por qué estaba mal.</b> Usábamos esa coordenada como nombre de la celda. Puntos de cuadrados distintos quedaron con
+          el mismo nombre: se mezclaron y se perdieron 2 series de aire.</li>
+        <li><b>Cómo lo arreglamos.</b> La celda se calcula con la coordenada que <i>pedimos</i>, no con la que devuelve la API:
+          se baja al décimo y se suma 0,05. Por ejemplo, 41.42 → 41.4 → <b>41.45</b>.</li>
+        <li class="cifra-celda"><s>2 celdas</s> <b>4 celdas</b></li>
+      </ol>
+      <figure class="rejilla" aria-label="Las 4 celdas CAMS de Barcelona">
+        <div class="celda"><span class="uri">celda_41.45_2.15</span><b>193</b> estaciones<small>2 puntos de aire</small></div>
+        <div class="celda vacia"><span class="uri">celda_41.45_2.25</span><b>42</b> estaciones<small>sin punto de aire</small></div>
+        <div class="celda"><span class="uri">celda_41.35_2.15</span><b>301</b> estaciones<small>3 puntos de aire</small></div>
+        <div class="celda"><span class="uri">celda_41.35_2.25</span><b>6</b> estaciones<small>1 punto de aire</small></div>
+        <figcaption>Las 4 celdas reales: cada cuadrado mide 0,1° (unos 11 km) y su nombre es su centro. Norte arriba.</figcaption>
+      </figure>
     </div>
     <p class="abrir">Abrir: <a class="archivo" href="../../E2_extraccion/notebooks/E2_extraccion_limpieza.html" target="_blank" rel="noopener">Notebook E2 (HTML)</a> <a class="archivo" href="archivos/datos_procesados.html" target="_blank" rel="noopener">Los 11 CSV</a> <a class="archivo" href="archivos/procesar_datos.py.html" target="_blank" rel="noopener">procesar_datos.py</a></p>
   </div>
@@ -443,6 +448,25 @@
         </div>
       </li>
     </ol>
+  </div>
+</section>
+
+<!-- Correcciones de la revisión -->
+<section id="revision" data-titulo="Correcciones de la revisión">
+  <div class="ancho">
+    <div class="paso">Parte 3 · El modelo</div>
+    <h2>Lo que cambiamos tras la revisión</h2>
+    <table>
+          <thead><tr><th>Observación</th><th>Qué hicimos</th></tr></thead>
+          <tbody>
+            <tr><td>Todo debe estar junto para conectarse</td><td>Un solo grafo en GraphDB, <span class="uri">graph/bcn-kg</span></td></tr>
+            <tr><td>¿Dónde está el «centroide»?</td><td>Se renombró a <span class="uri">distanciaACeldaModeloKm</span>, el mismo nombre que la clase</td></tr>
+            <tr><td>Lo dinámico es una observación</td><td>Estado de estación y medición de aire son <span class="uri">schema:Observation</span></td></tr>
+            <tr><td>Reutilizar vocabularios</td><td>schema.org, SOSA y Dublin Core; sin relaciones inventadas</td></tr>
+            <tr><td>Fuente CAMS constante</td><td>Se indica una vez por celda con <span class="uri">dcterms:source</span></td></tr>
+            <tr><td>¿Las URIs coinciden siempre?</td><td>Se generan igual en todas las fuentes; la consulta 05 lo comprueba</td></tr>
+          </tbody>
+        </table>
   </div>
 </section>
 

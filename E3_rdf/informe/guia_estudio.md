@@ -5,7 +5,7 @@ Apoyo para preparar la exposición del grafo de conocimiento Smart City Barcelon
 **Cómo usar la presentación**
 
 - Se avanza con las flechas del teclado o con la rueda del mouse.
-- Las diapositivas no llevan notas. Qué decir en cada pantalla de GraphDB está en `E3_rdf/informe/guion_demo.html`, y las preguntas para practicar en `E3_rdf/informe/preguntas.html`.
+- Las diapositivas no llevan notas. Qué abrir y tocar en cada pantalla de GraphDB está en `E3_rdf/informe/guion_demo.html`, y las preguntas para practicar en `E3_rdf/informe/preguntas.html`.
 - El botón **Todos los archivos** abre el índice con los CSV, los TTL, el código y las consultas.
 - Los botones **Ejecutar en GraphDB** solo funcionan con GraphDB en marcha (`docker compose up -d`) y con el repositorio **bcn-kg** seleccionado en `localhost:7200`.
 
