@@ -13,7 +13,12 @@ services:
       # ("Insufficient free Heap Memory"). El grafo es pequeño (~14 000 tripletas), así que
       # se baja ese umbral a 64 MB y se da 1200 MB de heap.
       GDB_HEAP_SIZE: 1200m
-      GDB_JAVA_OPTS: -Ddefault.min.distinct.threshold=67108864
+      # CORS habilitado para que la página de práctica (practica.html) pueda consultar
+      # el repositorio desde el navegador.
+      GDB_JAVA_OPTS: >-
+        -Ddefault.min.distinct.threshold=67108864
+        -Dgraphdb.workbench.cors.enable=true
+        -Dgraphdb.workbench.cors.origin=*
     volumes:
       - graphdb-data:/opt/graphdb/home
     restart: unless-stopped
