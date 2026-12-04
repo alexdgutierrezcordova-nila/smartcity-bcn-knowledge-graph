@@ -22,7 +22,8 @@
   main { max-width: 860px; margin: 0 auto; padding: 48px clamp(16px, 5vw, 40px) 100px; }
   h1, h2 { font-family: var(--cond); line-height: 1.1; letter-spacing: -0.01em; }
   h1 { font-size: clamp(36px, 5vw, 52px); margin: 0 0 10px; }
-  h2 { font-size: 28px; margin: 44px 0 10px; padding-left: 14px; border-left: 6px solid var(--c); }
+  h2 { font-size: 28px; margin: 44px 0 10px; display: flex; align-items: center; gap: 10px; }
+  h2::before { content: ""; width: 12px; height: 12px; border-radius: 50%; background: var(--c); flex: none; }
   p { margin: 0 0 12px; }
   .entrada { font-size: 19px; color: var(--tinta-suave); max-width: 60ch; }
   .barra { position: sticky; top: 0; z-index: 3; background: var(--fondo); display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
@@ -47,7 +48,7 @@
   details.ok summary { color: var(--tinta-suave); }
   .t-modelo { --c: var(--bicing); } .t-puente { --c: var(--puente); } .t-territorio { --c: var(--barrio); }
   .t-graphdb { --c: #3f4a59; } .t-resultados { --c: var(--aire); }
-  .clave { background: var(--puente-f); border-left: 4px solid var(--puente); border-radius: 0 8px 8px 0; padding: 12px 16px; margin: 20px 0; }
+  .clave { background: var(--puente-f); border: 1px solid var(--puente); border-radius: 8px; padding: 12px 16px; margin: 20px 0; }
   .clave b { color: var(--puente-t); }
   @media (prefers-reduced-motion: no-preference) { details[open] .resp { animation: abrir .18s ease-out; } }
   @keyframes abrir { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
